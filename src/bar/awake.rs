@@ -8,7 +8,7 @@ use crate::sys::*;
 use core::ptr::{addr_of_mut, null};
 
 /// The requests that macOS is holding for us, or 0.
-static mut HELD: [u32; 3] = [0; 3];
+static mut HELD: [u32; 2] = [0; 2];
 
 fn now() -> i64 {
     unsafe { time(core::ptr::null_mut()) }
@@ -26,11 +26,9 @@ pub fn apply() {
     if !session.is_on(now()) {
         return;
     }
-    let options = history::caffeine_options();
     let wanted = [
         (c"PreventUserIdleSystemSleep", true),
-        (c"PreventUserIdleDisplaySleep", !options.display_may_sleep),
-        (c"PreventDiskIdle", options.disks_stay_awake),
+        (c"PreventUserIdleDisplaySleep", !history::display_may_sleep()),
     ];
     // 0 stands for no limit.
     let seconds = session.left(now()).unwrap_or(0) as f64;

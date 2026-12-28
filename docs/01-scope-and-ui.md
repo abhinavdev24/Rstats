@@ -154,7 +154,7 @@ The coffee cup at the right end of the menu bar item keeps the Mac awake, like R
 The menu, from top to bottom:
 
 - **External caffeination:** how many `caffeinate` commands are running. Hidden if there are none.
-- **Options for Future Sessions:** **Keep Display On** (on by default) and **Keep Disks Awake**. A running session keeps its own.
+- **Options for Future Sessions:** **Keep Display On**, which is on by default. A running session does not change.
 - **Indefinitely**, or **10 Minutes** to **12 Hours**. The current one is checked and counts down.
 - **Until…** asks for a time of day.
 - **Stop Caffeinate**, while a session is on.

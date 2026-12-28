@@ -2,7 +2,7 @@
 
 use super::menu::Menu;
 use crate::caffeine::{long, next_time, Choice, Session, LENGTHS};
-use crate::history::{self, CaffeineOptions};
+use crate::history;
 use crate::read::procs;
 use crate::{fmt, msg, sys::*};
 use core::ffi::{c_void, CStr};
@@ -12,7 +12,6 @@ const FOREVER: isize = 1;
 const UNTIL: isize = 2;
 const STOP: isize = 3;
 const DISPLAY: isize = 4;
-const DISKS: isize = 5;
 
 /// The tag of the clicked item, or 0.
 static mut PICKED: isize = 0;
@@ -47,11 +46,9 @@ pub fn show(cup: Rect) -> bool {
         let plural = if others == 1 { c"" } else { c"es" };
         set_title(item, c"External caffeination", fmt!(c"%d process%s", others, plural.as_ptr()));
     }
-    let options = history::caffeine_options();
     let future = menu.submenu(c"Options for Future Sessions");
-    add(&future, c"Keep Display On", DISPLAY, !options.display_may_sleep);
-    add(&future, c"Keep Disks Awake", DISKS, options.disks_stay_awake);
-    unsafe { CURRENT = (NIL, c"") }; // options do not count down
+    add(&future, c"Keep Display On", DISPLAY, !history::display_may_sleep());
+    unsafe { CURRENT = (NIL, c"") }; // an option does not count down
     menu.separator();
 
     menu.note(c"Caffeinate");
@@ -75,20 +72,15 @@ pub fn show(cup: Rect) -> bool {
     super::debug::menu_opened();
     menu.show(cup);
     msg![timer, c"invalidate"; ()];
-    act(unsafe { PICKED }, options)
+    act(unsafe { PICKED })
 }
 
 /// Carries out a click, once the menu is gone.
-fn act(tag: isize, mut options: CaffeineOptions) -> bool {
+fn act(tag: isize) -> bool {
     let choice = match tag {
         0 => return false,
-        DISPLAY | DISKS => {
-            if tag == DISPLAY {
-                options.display_may_sleep = !options.display_may_sleep;
-            } else {
-                options.disks_stay_awake = !options.disks_stay_awake;
-            }
-            history::set_caffeine_options(options);
+        DISPLAY => {
+            history::set_display_may_sleep(!history::display_may_sleep());
             return false; // a running session stays as it is
         }
         STOP => Choice::Off,

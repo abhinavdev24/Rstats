@@ -171,8 +171,8 @@ struct File {
     /// See `Session::pack`.
     caffeine: AtomicU32,
     caffeine_end: AtomicI64,
-    /// See `CaffeineOptions`.
-    caffeine_options: AtomicU32,
+    /// 1 if sessions let the display turn off.
+    display_may_sleep: AtomicU32,
 }
 const _: () = assert!(core::mem::size_of::<File>() <= FILE_SIZE);
 
@@ -317,19 +317,12 @@ pub fn set_caffeine(s: Session) {
     file().caffeine.store(choice, SeqCst);
 }
 
-/// What a session keeps awake besides the Mac itself. All false is the default.
-#[derive(Clone, Copy, PartialEq, Debug, Default)]
-pub struct CaffeineOptions {
-    pub display_may_sleep: bool,
-    pub disks_stay_awake: bool,
+/// Whether future sessions let the display turn off. They keep it on by default.
+pub fn display_may_sleep() -> bool {
+    file().display_may_sleep.load(SeqCst) & 1 != 0
 }
-pub fn caffeine_options() -> CaffeineOptions {
-    let bits = file().caffeine_options.load(SeqCst);
-    CaffeineOptions { display_may_sleep: bits & 1 != 0, disks_stay_awake: bits & 2 != 0 }
-}
-pub fn set_caffeine_options(o: CaffeineOptions) {
-    let bits = o.display_may_sleep as u32 | (o.disks_stay_awake as u32) << 1;
-    file().caffeine_options.store(bits, SeqCst);
+pub fn set_display_may_sleep(on: bool) {
+    file().display_may_sleep.store(on as u32, SeqCst);
 }
 
 /// Seconds since some fixed point, including time asleep.
