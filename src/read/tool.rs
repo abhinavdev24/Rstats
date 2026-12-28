@@ -88,6 +88,18 @@ pub fn start(slot: usize, arguments: &[&CStr], on_line: fn(usize, &[u8]), on_end
     }
 }
 
+/// Runs a tool and waits until it has ended. Only for processes that do not ignore SIGCHLD.
+pub fn run(arguments: &[&CStr]) {
+    let mut argv = [null::<c_char>(); 12];
+    argv.iter_mut().zip(arguments).for_each(|(a, s)| *a = s.as_ptr());
+    let (mut pid, mut status) = (0, 0);
+    unsafe {
+        if posix_spawn(&mut pid, argv[0], null(), null(), argv.as_ptr(), environ) == 0 {
+            waitpid(pid, &mut status, 0);
+        }
+    }
+}
+
 /// Ends the tool in `slot`, if any.
 pub fn stop(slot: usize) {
     let j = job(slot);

@@ -23,11 +23,6 @@ impl Menu {
     pub fn note(&self, title: &CStr) -> Id {
         self.item(title, core::ptr::null(), c"")
     }
-    pub fn submenu(&self, title: &CStr) -> Menu {
-        let menu = new(c"NSMenu");
-        msg![self.note(title), c"setSubmenu:", menu => Id; ()];
-        Menu { menu, target: self.target }
-    }
     pub fn separator(&self) {
         msg![self.menu, c"addItem:", shared(c"NSMenuItem", c"separatorItem") => Id; ()];
     }

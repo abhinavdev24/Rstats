@@ -54,8 +54,14 @@ The window follows the system's light or dark appearance.
 
 ### Caffeinate
 
-Click the coffee cup to keep your Mac awake: for 10 minutes to 12 hours, until a time you choose, or indefinitely. The cup
-fills up while it is on and shows the time left. The menu also shows how many `caffeinate` commands are running.
+Click the coffee cup to keep your Mac awake: for 10 minutes to 12 hours, until a date and time you choose, or
+indefinitely. The cup fills up while it is on and shows the time left.
+
+- **Display** decides whether the screen stays on too.
+- **Turn Screen Off** turns only the screen off. With a session on, your work continues in the dark.
+- The menu also shows how many `caffeinate` commands are running.
+
+Closing the lid still puts the Mac to sleep.
 
 ### Power flow
 

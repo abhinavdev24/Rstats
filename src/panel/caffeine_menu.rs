@@ -1,9 +1,10 @@
 //! The menu behind the coffee cup: how long to keep the Mac awake.
 
 use super::menu::Menu;
-use crate::caffeine::{long, next_time, Choice, Session, LENGTHS};
+use crate::caffeine::{long, Choice, Session, LENGTHS};
+use crate::draw::{Canvas, Ink};
 use crate::history;
-use crate::read::procs;
+use crate::read::{procs, tool};
 use crate::{fmt, msg, sys::*};
 use core::ffi::{c_void, CStr};
 
@@ -11,10 +12,15 @@ use core::ffi::{c_void, CStr};
 const FOREVER: isize = 1;
 const UNTIL: isize = 2;
 const STOP: isize = 3;
-const DISPLAY: isize = 4;
+const SCREEN_OFF: isize = 4;
+
+/// Size of the display switch.
+const SWITCH: Size = Size { w: 32.0, h: 18.0 };
 
 /// The tag of the clicked item, or 0.
 static mut PICKED: isize = 0;
+/// Whether the display switch was used.
+static mut SWITCHED: bool = false;
 /// The checked item and its name, whose remaining time counts down while the menu is open.
 static mut CURRENT: (Id, &CStr) = (NIL, c"");
 
@@ -28,9 +34,13 @@ pub fn show(cup: Rect) -> bool {
     let on = session.is_on(now());
     let menu = Menu::new(
         c"RSCaffeine",
-        &[(c"pick:", pick as *const c_void, c"v@:@"), (c"count:", count as *const c_void, c"v@:@")],
+        &[
+            (c"pick:", pick as *const c_void, c"v@:@"),
+            (c"count:", count as *const c_void, c"v@:@"),
+            (c"display:", switch_display as *const c_void, c"v@:@"),
+        ],
     );
-    let add = |menu: &Menu, title: &'static CStr, tag: isize, checked: bool| {
+    let add = |title: &'static CStr, tag: isize, checked: bool| {
         let item = menu.add(title, c"pick:", c"");
         msg![item, c"setTag:", tag => isize; ()];
         msg![item, c"setState:", checked as isize => isize; ()];
@@ -46,21 +56,20 @@ pub fn show(cup: Rect) -> bool {
         let plural = if others == 1 { c"" } else { c"es" };
         set_title(item, c"External caffeination", fmt!(c"%d process%s", others, plural.as_ptr()));
     }
-    let future = menu.submenu(c"Options for Future Sessions");
-    add(&future, c"Keep Display On", DISPLAY, !history::display_may_sleep());
-    unsafe { CURRENT = (NIL, c"") }; // an option does not count down
+    let switch = add_switch(&menu, c"Display", c"display:", !history::display_may_sleep(), on);
+    add(c"Turn Screen Off", SCREEN_OFF, false);
     menu.separator();
 
     menu.note(c"Caffeinate");
     let chosen = |c: Choice| on && session.choice == c;
-    add(&menu, c"Indefinitely", FOREVER, chosen(Choice::Forever));
+    add(c"Indefinitely", FOREVER, chosen(Choice::Forever));
     for (minutes, title) in LENGTHS {
-        add(&menu, title, minutes as isize, chosen(Choice::Minutes(minutes)));
+        add(title, minutes as isize, chosen(Choice::Minutes(minutes)));
     }
     menu.separator();
-    add(&menu, c"Until…", UNTIL, chosen(Choice::Until));
+    add(c"Until…", UNTIL, chosen(Choice::Until));
     if on {
-        add(&menu, c"Stop Caffeinate", STOP, false);
+        add(c"Stop Caffeinate", STOP, false);
     }
 
     count(NIL, core::ptr::null(), NIL);
@@ -69,24 +78,25 @@ pub fn show(cup: Rect) -> bool {
         1.0 => f64, menu.target => Id, sel(c"count:") => Sel, NIL => Id, true => bool; Id];
     msg![shared(c"NSRunLoop", c"currentRunLoop"), c"addTimer:forMode:",
         timer => Id, ns(c"kCFRunLoopCommonModes".as_ptr()) => Id; ()];
-    super::debug::menu_opened();
+    super::debug::menu_opened(switch);
     menu.show(cup);
     msg![timer, c"invalidate"; ()];
-    act(unsafe { PICKED })
+    let picked = act(unsafe { PICKED });
+    picked || unsafe { SWITCHED }
 }
 
 /// Carries out a click, once the menu is gone.
 fn act(tag: isize) -> bool {
     let choice = match tag {
         0 => return false,
-        DISPLAY => {
-            history::set_display_may_sleep(!history::display_may_sleep());
-            return false; // a running session stays as it is
+        SCREEN_OFF => {
+            turn_screen_off();
+            return false;
         }
         STOP => Choice::Off,
         FOREVER => Choice::Forever,
         UNTIL => {
-            let Some(end) = ask_for_time() else { return false };
+            let Some(end) = super::until_dialog::ask() else { return false };
             history::set_caffeine(Session { choice: Choice::Until, end });
             return true;
         }
@@ -96,8 +106,81 @@ fn act(tag: isize) -> bool {
     true
 }
 
+/// Turns only the screen off. The Mac itself stays awake if a session is on.
+fn turn_screen_off() {
+    /// Time to let go of the mouse, which would turn the screen on again.
+    const LET_GO: u32 = 1_000_000;
+    unsafe { usleep(LET_GO) };
+    tool::run(&[super::debug::screen_tool().unwrap_or(c"/usr/bin/pmset"), c"displaysleepnow"]);
+}
+
 extern "C" fn pick(_: Id, _: Sel, item: Id) {
     unsafe { PICKED = msg![item, c"tag"; isize] };
+}
+
+/// Applies to a running session too, as soon as the menu closes.
+extern "C" fn switch_display(_: Id, _: Sel, switch: Id) {
+    history::set_display_may_sleep(msg![switch, c"state"; isize] == 0);
+    unsafe { SWITCHED = true };
+}
+
+/// Adds a line with a switch at its right end. Using it leaves the menu open. `indented` tells
+/// whether the menu has a checked item, which moves all titles to the right. Returns the switch.
+fn add_switch(menu: &Menu, title: &CStr, action: &CStr, on: bool, indented: bool) -> Id {
+    const LINE: Size = Size { w: 250.0, h: 26.0 };
+    /// Space at the right end.
+    const RIGHT: f64 = 16.0;
+    const TOGGLE: usize = 3;
+    const WIDTH_FOLLOWS: usize = 2;
+    const LEFT_SPACE_FOLLOWS: usize = 1;
+    let left = if indented { 30.0 } else { 16.0 };
+
+    let line = msg![msg![cls(c"NSView"), c"alloc"; Id], c"initWithFrame:",
+        rect(0.0, 0.0, LINE.w, LINE.h) => Rect; Id];
+    msg![line, c"setAutoresizingMask:", WIDTH_FOLLOWS => usize; ()];
+
+    let label = msg![cls(c"NSTextField"), c"labelWithString:", ns(title.as_ptr()) => Id; Id];
+    msg![label, c"setFont:", msg![cls(c"NSFont"), c"menuFontOfSize:", 0.0 => f64; Id] => Id; ()];
+    msg![label, c"sizeToFit"; ()];
+    let height = msg![label, c"frame"; Rect].h;
+    // A label's text starts 2 points inside its frame.
+    msg![label, c"setFrameOrigin:", Point { x: left - 2.0, y: (LINE.h - height) / 2.0 } => Point; ()];
+
+    let switch = msg![msg![cls(c"NSButton"), c"alloc"; Id], c"initWithFrame:",
+        rect(LINE.w - RIGHT - SWITCH.w, (LINE.h - SWITCH.h) / 2.0, SWITCH.w, SWITCH.h) => Rect; Id];
+    msg![switch, c"setButtonType:", TOGGLE => usize; ()];
+    msg![switch, c"setBordered:", false => bool; ()];
+    msg![switch, c"setTitle:", ns(c"".as_ptr()) => Id; ()];
+    msg![switch, c"setImage:", switch_picture(false) => Id; ()];
+    msg![switch, c"setAlternateImage:", switch_picture(true) => Id; ()];
+    msg![switch, c"setState:", on as isize => isize; ()];
+    msg![switch, c"setTarget:", menu.target => Id; ()];
+    msg![switch, c"setAction:", sel(action) => Sel; ()];
+    msg![switch, c"setAutoresizingMask:", LEFT_SPACE_FOLLOWS => usize; ()];
+    msg![switch, c"setAccessibilityLabel:", ns(title.as_ptr()) => Id; ()];
+    msg![switch, c"setAccessibilityRole:", ns(c"AXCheckBox".as_ptr()) => Id; ()];
+
+    msg![line, c"addSubview:", label => Id; ()];
+    msg![line, c"addSubview:", switch => Id; ()];
+    msg![menu.note(title), c"setView:", line => Id; ()];
+    switch
+}
+
+/// The switch as an NSImage. macOS draws its own switches gray in apps that are not in front,
+/// which a menu bar app never is, so that on would look like off.
+fn switch_picture(on: bool) -> Id {
+    const SCALE: f64 = 2.0;
+    const KNOB: f64 = SWITCH.h - 4.0;
+    let c = Canvas::new(SWITCH.w, SWITCH.h, SCALE, true);
+    let track = if on { Ink::Rgb(0.20, 0.78, 0.35) } else { Ink::Rgb(0.60, 0.60, 0.62) };
+    c.fill(rect(0.0, 0.0, SWITCH.w, SWITCH.h), SWITCH.h / 2.0, track);
+    let x = if on { SWITCH.w - KNOB - 2.0 } else { 2.0 };
+    c.fill(rect(x, 2.0, KNOB, KNOB), KNOB / 2.0, Ink::Rgb(1.0, 1.0, 1.0));
+    let image = c.image();
+    let picture =
+        msg![msg![cls(c"NSImage"), c"alloc"; Id], c"initWithCGImage:size:", image => Id, SWITCH => Size; Id];
+    unsafe { CFRelease(image) };
+    picture
 }
 
 /// Updates the time next to the checked item.
@@ -122,32 +205,4 @@ fn set_title(item: Id, title: &CStr, detail: Buf) {
     msg![item, c"setAttributedTitle:", text => Id; ()];
     msg![text, c"release"; ()];
     msg![detail, c"release"; ()];
-}
-
-/// Asks until when to stay awake. None if cancelled.
-fn ask_for_time() -> Option<i64> {
-    const HOUR_AND_MINUTE: usize = 0x000C;
-    const FIRST_BUTTON: isize = 1000;
-    let alert = new(c"NSAlert");
-    msg![alert, c"setMessageText:", ns(c"Keep this Mac awake until".as_ptr()) => Id; ()];
-    msg![alert, c"setInformativeText:", ns(c"A time that has passed today means tomorrow.".as_ptr()) => Id; ()];
-    msg![alert, c"addButtonWithTitle:", ns(c"Caffeinate".as_ptr()) => Id; Id];
-    msg![alert, c"addButtonWithTitle:", ns(c"Cancel".as_ptr()) => Id; Id];
-    let picker = new(c"NSDatePicker");
-    msg![picker, c"setDatePickerElements:", HOUR_AND_MINUTE => usize; ()];
-    let suggestion = (now() + 3600) as f64;
-    msg![picker, c"setDateValue:",
-        msg![cls(c"NSDate"), c"dateWithTimeIntervalSince1970:", suggestion => f64; Id] => Id; ()];
-    msg![picker, c"sizeToFit"; ()];
-    msg![alert, c"setAccessoryView:", picker => Id; ()];
-    msg![msg![alert, c"window"; Id], c"setInitialFirstResponder:", picker => Id; ()];
-
-    let app = shared(c"NSApplication", c"sharedApplication");
-    msg![app, c"activateIgnoringOtherApps:", true => bool; ()];
-    super::debug::dialog_opened();
-    if msg![alert, c"runModal"; isize] != FIRST_BUTTON {
-        return None;
-    }
-    let chosen = msg![msg![picker, c"dateValue"; Id], c"timeIntervalSince1970"; f64];
-    Some(next_time(chosen as i64, now()))
 }

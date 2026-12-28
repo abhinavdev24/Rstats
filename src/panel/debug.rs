@@ -6,6 +6,7 @@ mod hooks {
     use crate::read::battery::Snapshot;
     use crate::read::cf::Text;
     use crate::read::net::Public;
+    use crate::sys::Id;
     pub fn stays_open() -> bool {
         false
     }
@@ -19,8 +20,11 @@ mod hooks {
         None
     }
     pub fn opened() {}
-    pub fn menu_opened() {}
-    pub fn dialog_opened() {}
+    pub fn menu_opened(_: Id) {}
+    pub fn dialog_opened(_: Id) {}
+    pub fn screen_tool() -> Option<&'static core::ffi::CStr> {
+        None
+    }
     pub fn hide_addresses(_: &mut Text, _: &mut Text, _: &mut [Public; 2]) {}
     pub fn trimmed(_: f64) {}
     pub fn demo(s: Snapshot) -> Snapshot {
@@ -99,7 +103,11 @@ mod hooks {
     /// RS_KEYS=n: in the coffee cup's menu, press the down arrow n times and then return. A dialog
     /// that this opens gets another return.
     /// With RS_PNG: save a picture instead, of the dialog if RS_KEYS is set and of the menu if not.
-    pub fn menu_opened() {
+    /// RS_FLIP=1: use the switch.
+    pub fn menu_opened(switch: Id) {
+        if !env(c"RS_FLIP").is_null() {
+            msg![switch, c"performClick:", NIL => Id; ()];
+        }
         match number(c"RS_KEYS") {
             Some(downs) => {
                 (0..downs as i32).for_each(|_| press(125, c"\u{F701}"));
@@ -108,7 +116,21 @@ mod hooks {
             None => save_front_soon(),
         }
     }
-    pub fn dialog_opened() {
+    /// RS_SCREEN=tool: run this instead of `pmset`, so that tests leave the screen on.
+    pub fn screen_tool() -> Option<&'static CStr> {
+        let tool = env(c"RS_SCREEN");
+        (!tool.is_null()).then(|| unsafe { CStr::from_ptr(tool) })
+    }
+    /// RS_PICK=n: click the quick pick with this number, from 0.
+    pub fn dialog_opened(target: Id) {
+        if let Some(n) = number(c"RS_PICK") {
+            let button = new(c"NSButton");
+            msg![button, c"setTag:", n as isize => isize; ()];
+            let modes = array(&[ns(c"kCFRunLoopCommonModes".as_ptr())]);
+            msg![target, c"performSelector:withObject:afterDelay:inModes:",
+                sel(c"pick:") => Sel, button => Id, 0.5 => f64, modes => Id; ()];
+            return;
+        }
         if !env(c"RS_PNG").is_null() {
             save_front_soon();
         } else if number(c"RS_KEYS").is_some() {

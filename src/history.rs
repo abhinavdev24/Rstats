@@ -317,7 +317,7 @@ pub fn set_caffeine(s: Session) {
     file().caffeine.store(choice, SeqCst);
 }
 
-/// Whether future sessions let the display turn off. They keep it on by default.
+/// Whether caffeinate lets the display turn off. It keeps it on by default.
 pub fn display_may_sleep() -> bool {
     file().display_may_sleep.load(SeqCst) & 1 != 0
 }

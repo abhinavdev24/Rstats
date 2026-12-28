@@ -149,14 +149,17 @@ The coffee cup at the right end of the menu bar item keeps the Mac awake, like R
 |---|---|
 | Outline | off |
 | Full and steaming | on, without an end |
-| Full, with a time below | on, with this much left: `10m`, or `1:59` from an hour on |
+| Full, with a time below | on, with this much left: `10m`, `1:59` from an hour on, or `2d` from a day on |
 
 The menu, from top to bottom:
 
 - **External caffeination:** how many `caffeinate` commands are running. Hidden if there are none.
-- **Options for Future Sessions:** **Keep Display On**, which is on by default. A running session does not change.
+- **Display:** a switch that keeps the display on. On by default. It also changes a running session, as soon as the menu closes.
+- **Turn Screen Off:** turns only the screen off, after a second. Moving the mouse or pressing a key turns it on again.
 - **Indefinitely**, or **10 Minutes** to **12 Hours**. The current one is checked and counts down.
-- **Until…** asks for a time of day.
+- **Until…** asks for a date and time. Its quick picks start at once: tonight 11 PM, tomorrow 9 AM, and Monday 9 AM
+  (Friday on Sundays and Mondays). For anything else there is a date field and a time field. The line below puts the choice
+  into words, such as "Tomorrow at 9:00 AM, 14h 20m from now".
 - **Stop Caffeinate**, while a session is on.
 
 A session ends when Rstats quits. It does not stop the Mac from sleeping when the lid is closed.

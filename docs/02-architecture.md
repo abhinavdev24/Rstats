@@ -156,7 +156,7 @@ longer than 6 seconds is ended, and the previous rows stay on screen.
 | `panel/page.rs` | section titles, rows and rings | new |
 | `panel/charts.rs` | area charts | new |
 | `panel/processes.rs` | process lists, app icons, force quit cross | new |
-| `panel/caffeine_menu.rs` | the coffee cup's menu | new |
+| `panel/caffeine_menu.rs`, `until_dialog.rs` | the coffee cup's menu, and its date and time dialog | new |
 | `panel/menu.rs`, `debug.rs` | right-click menu, test hooks | copy, extended |
 | `panel/tab_cpu.rs`, `tab_gpu.rs`, `tab_ram.rs`, `tab_net.rs`, `tab_battery.rs` | the tabs | new |
 | `panel/ribbons.rs` | charge bar and animated power flow | copy, plus light mode |

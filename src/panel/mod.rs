@@ -4,7 +4,8 @@
 //! between tabs and redraws the page. The rest is split by job:
 //!
 //! - `window`: the window and its layers, `menu`: the right-click menu,
-//!   `caffeine_menu`: the coffee cup's menu
+//!   `caffeine_menu`: the coffee cup's menu,
+//!   `until_dialog`: asks it for a date and time
 //! - `input`: clicks and the pointer
 //! - `header`, `page`, `charts`, `processes`, `ribbons`: the parts that tabs are drawn from
 //! - `tab`: what the tabs have in common, `tab_*`: one file per tab
@@ -25,6 +26,7 @@ mod tab_cpu;
 mod tab_gpu;
 mod tab_net;
 mod tab_ram;
+mod until_dialog;
 mod window;
 
 use crate::draw::set_dark;

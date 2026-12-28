@@ -12,7 +12,7 @@ pub enum Choice {
     Off,
     Forever,
     Minutes(u32),
-    /// Until a time that was typed in.
+    /// Until a moment chosen in `panel/until_dialog.rs`.
     Until,
 }
 
@@ -72,27 +72,48 @@ impl Session {
     }
 }
 
-/// The next moment at which the clock shows the same time as at `chosen`.
-pub fn next_time(chosen: i64, now: i64) -> i64 {
-    const DAY: i64 = 86400;
-    let minute = chosen - chosen.rem_euclid(60);
-    now + 1 + (minute - now - 1).rem_euclid(DAY)
+/// A button for a common end: its title, the days from today, and the hour.
+pub type QuickPick = (&'static CStr, i32, i32);
+
+/// The three quick picks for this moment. `weekday` counts from Sunday, which is 0.
+pub fn quick_picks(weekday: i32, hour: i32) -> [QuickPick; 3] {
+    const SUNDAY: i32 = 0;
+    const MONDAY: i32 = 1;
+    const FRIDAY: i32 = 5;
+    [
+        if hour < 23 { (c"Tonight 11 PM", 0, 23) } else { (c"Tomorrow 11 PM", 1, 23) },
+        // Someone still up at 2 AM means the coming morning.
+        if hour < 8 { (c"Today 9 AM", 0, 9) } else { (c"Tomorrow 9 AM", 1, 9) },
+        // The start of the week, unless that is tomorrow or a whole week away.
+        if weekday == SUNDAY || weekday == MONDAY {
+            (c"Friday 9 AM", FRIDAY - weekday, 9)
+        } else {
+            (c"Monday 9 AM", MONDAY + 7 - weekday, 9)
+        },
+    ]
 }
 
-/// For the menu: `9m 55s`, or `1h 59m` from an hour on.
+/// More seconds than this are shown as this many, which is 68 years.
+const LONGEST: i64 = i32::MAX as i64 - 60;
+
+/// For the menu: `9m 55s`, `1h 59m` from an hour on, and `2d 5h` from a day on.
 pub fn long(seconds: i64) -> Buf {
-    let s = seconds as i32;
-    if s >= 3600 {
+    let s = seconds.min(LONGEST) as i32;
+    if s >= 86400 {
+        fmt!(c"%dd %dh", s / 86400, s / 3600 % 24)
+    } else if s >= 3600 {
         fmt!(c"%dh %dm", s / 3600, s / 60 % 60)
     } else {
         fmt!(c"%dm %ds", s / 60, s % 60)
     }
 }
 
-/// For the menu bar: whole minutes, rounded up, as `10m` or `1:59`.
+/// For the menu bar: whole minutes, rounded up, as `10m`, `1:59` or `2d`.
 pub fn short(seconds: i64) -> Buf {
-    let m = (seconds as i32 + 59) / 60;
-    if m >= 60 {
+    let m = (seconds.min(LONGEST) as i32 + 59) / 60;
+    if m >= 1440 {
+        fmt!(c"%dd", m / 1440)
+    } else if m >= 60 {
         fmt!(c"%d:%02d", m / 60, m % 60)
     } else {
         fmt!(c"%dm", m)
@@ -124,16 +145,26 @@ mod tests {
         assert_eq!(Session::unpack((0, 0)), Session::OFF);
     }
     #[test]
-    fn times_are_always_ahead() {
-        let day = 86400;
-        assert_eq!(next_time(5 * 3600 + 42, 3600), 5 * 3600); // later today, seconds dropped
-        assert_eq!(next_time(3600, 5 * 3600), day + 3600); // passed, so tomorrow
-        assert_eq!(next_time(3600, 3600), day + 3600);
-        assert_eq!(next_time(9 * day + 3600, 0), 3600); // only the time of day counts
+    fn quick_picks_fit_the_moment() {
+        let days = |weekday, hour| quick_picks(weekday, hour).map(|p| p.1);
+        assert_eq!(days(3, 15), [0, 1, 5]); // Wednesday afternoon: tonight, tomorrow, Monday
+        assert_eq!(days(3, 23), [1, 1, 5]); // 11 PM has come
+        assert_eq!(days(3, 2), [0, 0, 5]); // the middle of the night
+        assert_eq!((days(6, 12)[2], days(0, 12)[2], days(1, 12)[2]), (2, 5, 4));
+        for weekday in 0..7 {
+            for hour in 0..24 {
+                for (title, days, at) in quick_picks(weekday, hour) {
+                    assert!(days * 24 + at > hour, "{title:?} on day {weekday} at {hour}");
+                }
+            }
+        }
     }
     #[test]
     fn time_left_as_text() {
         assert_eq!([595, 59, 7199, 3600].map(|v| s(long(v))), ["9m 55s", "0m 59s", "1h 59m", "1h 0m"]);
+        assert_eq!([190_800, 86_400].map(|v| s(long(v))), ["2d 5h", "1d 0h"]);
+        assert_eq!([190_800, 86_340].map(|v| s(short(v))), ["2d", "23:59"]);
+        assert_eq!((s(long(i64::MAX)), s(short(i64::MAX))), ("24855d 3h".into(), "24855d".into()));
         assert_eq!([600, 595, 1, 3600, 7140].map(|v| s(short(v))), ["10m", "10m", "1m", "1:00", "1:59"]);
     }
 }

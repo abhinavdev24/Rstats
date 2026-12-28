@@ -60,6 +60,9 @@ Debug builds only, following PowerFlow:
 | `RS_CAFFEINE=10` | starts a caffeinate session of this many minutes, or without an end for 0 |
 | `RS_CUP=1` | opens the caffeinate menu after 2 seconds |
 | `RS_KEYS=3` | in that menu, presses the down arrow this many times and then return |
+| `RS_PICK=1` | in the **Until…** dialog, clicks the quick pick with this number, from 0 |
+| `RS_SCREEN=/bin/echo` | **Turn Screen Off** runs this instead of `pmset` |
+| `RS_FLIP=1` | in that menu, uses the **Display** switch |
 | `RS_CLICK=1` | acts out a click on the menu bar item every 4 seconds |
 | `RS_POINT=name` | after 3 seconds, points at the cross of the process with this name |
 | `RS_KILL=1` | with `RS_POINT`: also clicks the cross, which really ends the process |

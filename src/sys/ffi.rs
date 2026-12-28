@@ -17,6 +17,30 @@ pub const UTF8: u32 = 0x0800_0100;
 /// `kCFNumberSInt64Type`
 pub const CF_NUMBER_I64: isize = 4;
 
+/// `struct tm`: a moment in the local calendar.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Tm {
+    pub second: c_int,
+    pub minute: c_int,
+    pub hour: c_int,
+    pub day: c_int,
+    pub month: c_int,
+    pub year: c_int,
+    /// Days since Sunday.
+    pub weekday: c_int,
+    pub day_of_year: c_int,
+    /// -1 lets `mktime` find out.
+    pub daylight_saving: c_int,
+    pub offset: isize,
+    pub zone: *const c_char,
+}
+impl Default for Tm {
+    fn default() -> Tm {
+        unsafe { core::mem::zeroed() }
+    }
+}
+
 #[link(name = "objc")]
 extern "C" {
     pub fn objc_msgSend();
@@ -43,6 +67,7 @@ extern "C" {
     pub fn getppid() -> c_int;
     pub fn getpid() -> c_int;
     pub fn kill(pid: c_int, sig: c_int) -> c_int;
+    pub fn usleep(microseconds: u32) -> c_int;
     pub fn waitpid(pid: c_int, status: *mut c_int, options: c_int) -> c_int;
     /// `handler` is an address, or 1 to ignore the signal.
     fn signal(sig: c_int, handler: usize) -> usize;
@@ -212,6 +237,8 @@ pub const CLOCK_MONOTONIC: c_int = 4;
 extern "C" {
     pub fn clock_gettime_nsec_np(clock: c_int) -> u64;
     pub fn time(out: *mut i64) -> i64;
+    pub fn localtime_r(t: *const i64, out: *mut Tm) -> *mut Tm;
+    pub fn mktime(tm: *mut Tm) -> i64;
     pub fn strstr(text: *const c_char, part: *const c_char) -> *const c_char;
 
     // Files and memory.
