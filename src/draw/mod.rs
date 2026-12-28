@@ -9,8 +9,6 @@ use core::ffi::c_char;
 use core::ptr::null;
 use icons::Op;
 
-pub const WHITE: Ink = Ink::Gray(1.0, 1.0);
-
 static mut DARK: bool = true;
 /// Chooses between the light and the dark look. Call once, before drawing.
 pub fn set_dark(dark: bool) {
@@ -51,14 +49,18 @@ impl Tone {
 pub enum Ink {
     /// White level and alpha.
     Gray(f64, f64),
-    /// A borrowed CGColor.
-    Cg(Id),
+    /// Red, green and blue in sRGB. Unlike system colours these need no conversion.
+    Rgb(f64, f64, f64),
 }
 impl Ink {
     /// Runs `f` with this ink as a CGColor.
     pub fn with(self, f: impl FnOnce(Id)) {
         match self {
-            Ink::Cg(c) => f(c),
+            Ink::Rgb(r, g, b) => unsafe {
+                let c = CGColorCreateSRGB(r, g, b, 1.0);
+                f(c);
+                CFRelease(c);
+            },
             Ink::Gray(w, a) => unsafe {
                 let c = CGColorCreateGenericGrayGamma2_2(w, a);
                 f(c);

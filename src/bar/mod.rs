@@ -3,6 +3,7 @@
 
 mod child;
 mod icon;
+mod mirrors;
 
 use crate::history::{self, clock, share, Record, Sample};
 use crate::panel::{self, keep_awake};
@@ -15,8 +16,10 @@ use core::ptr::addr_of_mut;
 const INTERVAL: f64 = 2.0;
 /// Samples further apart than this have a gap between them: the Mac was asleep.
 const GAP: f64 = 3.0 * INTERVAL;
-/// AppKit keeps a picture of every icon it has shown until it is asked to clean up.
-const REDRAWS_PER_PURGE: u32 = 8;
+/// How often leftover memory is returned to macOS.
+const REDRAWS_PER_PURGE: u32 = 30;
+/// Seconds after a change of width until AppKit's new pictures of the item are cleaned up.
+const PURGE_DELAY: f64 = 1.0;
 
 /// What the menu bar shows. Shares are 0 to 1, speeds are bytes per second.
 #[derive(Clone, Copy, Default)]
@@ -36,12 +39,11 @@ pub struct Reading {
 struct Bar {
     /// The NSStatusItem.
     item: Id,
-    /// Shows the icon's bitmap, on top of the item's empty button.
-    layer: Id,
     timer: Id,
-    /// Width of the item, and whether it was drawn for a dark menu bar.
+    /// Receives timers and clicks.
+    target: Id,
+    /// Width of the item.
     width: f64,
-    dark: bool,
     redraws: u32,
 
     at: f64,
@@ -55,10 +57,9 @@ struct Bar {
 
 static mut BAR: Bar = Bar {
     item: NIL,
-    layer: NIL,
     timer: NIL,
+    target: NIL,
     width: 0.0,
-    dark: false,
     redraws: 0,
     at: 0.0,
     resets: 0,
@@ -82,6 +83,7 @@ pub fn run(app: Id) {
     b.battery = battery::Battery::open();
 
     child::watch(reopen);
+    mirrors::replace_pictures();
     let target = make_item();
     battery::on_change(power_changed);
     pause_with_display(target);
@@ -109,6 +111,8 @@ fn make_item() -> Id {
         &[
             (c"click:", clicked as *const c_void, c"v@:@"),
             (c"tick:", tick as *const c_void, c"v@:@"),
+            (c"purge:", purge as *const c_void, c"v@:@"),
+            (c"mirror:", fill_mirrors as *const c_void, c"v@:@"),
             (c"sleep:", display_off as *const c_void, c"v@:@"),
             (c"wake:", display_on as *const c_void, c"v@:@"),
             #[cfg(debug_assertions)]
@@ -117,14 +121,13 @@ fn make_item() -> Id {
     );
     let b = bar();
     let target = new(c"RSBar");
+    b.target = target;
     let system = shared(c"NSStatusBar", c"systemStatusBar");
     b.item = msg![msg![system, c"statusItemWithLength:", VARIABLE_LENGTH => f64; Id], c"retain"; Id];
     msg![button(), c"setTarget:", target => Id; ()];
     msg![button(), c"setAction:", sel(c"click:") => Sel; ()];
     msg![button(), c"sendActionOn:", LEFT_UP | RIGHT_UP => u64; isize];
     msg![button(), c"setWantsLayer:", true => bool; ()];
-    b.layer = msg![shared(c"CALayer", c"layer"), c"retain"; Id];
-    msg![msg![button(), c"layer"; Id], c"addSublayer:", b.layer => Id; ()];
     target
 }
 
@@ -219,6 +222,18 @@ extern "C" fn tick(_: Id, _: Sel, _: Id) {
     sample();
 }
 
+extern "C" fn purge(_: Id, _: Sel, _: Id) {
+    slim::purge();
+}
+
+/// Fills mirrors that macOS has just added, for example for a new space.
+fn show_mirrors_soon() {
+    perform_later(bar().target, c"mirror:", 0.05);
+}
+extern "C" fn fill_mirrors(_: Id, _: Sel, _: Id) {
+    mirrors::show(button());
+}
+
 /// Called by macOS on every power change, so that the icon follows at once.
 extern "C" fn power_changed(_: *mut c_void) {
     let Some(status) = bar().battery.as_ref().and_then(|b| b.status()) else { return };
@@ -298,8 +313,6 @@ fn save_picture(button: Id) {
 }
 
 /// Draws the icon, if it would look different, and fits the item to it.
-///
-/// Giving AppKit a new NSImage each time would take about 20 ms, against 5 ms for this.
 fn show(r: &Record) {
     let n = &r.now;
     let reading = Reading {
@@ -316,35 +329,34 @@ fn show(r: &Record) {
     };
     let b = bar();
     let pool = unsafe { objc_autoreleasePoolPush() };
-    let button = button();
-    let name = msg![msg![button, c"effectiveAppearance"; Id], c"name"; Id];
-    let dark = msg![name, c"containsString:", ns(c"Dark".as_ptr()) => Id; bool];
-    if icon::update(&reading) || dark != b.dark {
-        b.dark = dark;
-        let scale = msg![msg![button, c"window"; Id], c"backingScaleFactor"; f64].max(1.0);
-        let transaction = cls(c"CATransaction");
-        msg![transaction, c"begin"; ()];
-        msg![transaction, c"setDisableActions:", true => bool; ()];
-        let width = icon::width();
-        if width != b.width {
-            b.width = width;
-            msg![b.item, c"setLength:", width => f64; ()];
-        }
-        let area = msg![button, c"bounds"; Rect];
-        let y = ((area.h - icon::HEIGHT) / 2.0) as i32 as f64;
-        let frame = rect((area.w - width) / 2.0, y, width, icon::HEIGHT);
-        let contents = icon::draw(scale, dark);
-        msg![b.layer, c"setFrame:", frame => Rect; ()];
-        msg![b.layer, c"setContents:", contents => Id; ()];
-        msg![transaction, c"commit"; ()];
-        msg![button, c"setAccessibilityLabel:", ns(icon::spoken().p()) => Id; ()];
+    let changed = icon::update(&reading);
+    let width = icon::width();
+    if width != b.width {
+        b.width = width;
+        msg![b.item, c"setLength:", width => f64; ()];
+        perform_later(b.target, c"purge:", PURGE_DELAY);
+    }
+    mirrors::show(button());
+    if changed {
         b.redraws += 1;
+        msg![button(), c"setAccessibilityLabel:", ns(icon::spoken().p()) => Id; ()];
         #[cfg(debug_assertions)]
-        save_picture(button);
+        save_picture(button());
     }
     unsafe { objc_autoreleasePoolPop(pool) };
-    if b.redraws >= REDRAWS_PER_PURGE {
+    if b.redraws >= redraws_per_purge() {
         b.redraws = 0;
         slim::purge();
     }
+}
+
+fn redraws_per_purge() -> u32 {
+    #[cfg(debug_assertions)] // RS_PURGE=n
+    unsafe {
+        let n = getenv(c"RS_PURGE".as_ptr());
+        if !n.is_null() {
+            return atof(n) as u32;
+        }
+    }
+    REDRAWS_PER_PURGE
 }

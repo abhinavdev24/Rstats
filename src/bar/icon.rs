@@ -7,15 +7,18 @@
 
 use super::Reading;
 use crate::draw::surface::Surface;
-use crate::draw::{icons, weight, Align, Canvas, Ink, Line, WHITE};
+use crate::draw::{icons, weight, Align, Canvas, Ink, Line};
 use crate::format::{round, short_speed};
 use crate::{fmt, msg, sys::*};
 use core::ptr::addr_of_mut;
 
 // Sizes in points.
 pub const HEIGHT: f64 = 22.0;
+/// Pixels per point. On other displays the window server scales the picture.
+const SCALE: f64 = 2.0;
 /// Vertical middle of each text line.
 const LINES: [f64; 2] = [5.5, 16.5];
+const WHITE: Ink = Ink::Rgb(1.0, 1.0, 1.0);
 /// Space on each side of a column.
 const PAD: f64 = 4.0;
 const FONT: f64 = 10.0;
@@ -45,8 +48,11 @@ struct State {
     /// Redraws left before a column may shrink again.
     hold: [u8; COLUMNS],
     battery: f64,
+    /// Goes up with every visible change.
+    version: u32,
 }
-static mut STATE: State = State { shown: None, widths: [0.0; COLUMNS], hold: [0; COLUMNS], battery: 0.0 };
+static mut STATE: State =
+    State { shown: None, widths: [0.0; COLUMNS], hold: [0; COLUMNS], battery: 0.0, version: 0 };
 
 fn state() -> &'static mut State {
     unsafe { &mut *addr_of_mut!(STATE) }
@@ -85,6 +91,7 @@ pub fn update(r: &Reading) -> bool {
         return false;
     }
     s.shown = Some(new);
+    s.version += 1;
 
     // A column grows at once, but shrinks only after five narrower redraws in a row,
     // so that its neighbours do not jump around.
@@ -116,17 +123,28 @@ pub fn spoken() -> Buf {
     )
 }
 
-/// Draws the icon and returns it as layer contents. `dark` is the menu bar's appearance.
-pub fn draw(scale: f64, dark: bool) -> Id {
-    // Two surfaces take turns, so the one on screen is never drawn on.
-    static mut SURFACES: [Surface; 2] = [Surface::NONE, Surface::NONE];
-    static mut NEXT: usize = 0;
-    let ink = if dark { WHITE } else { Ink::Gray(0.0, 0.85) };
-    unsafe {
-        NEXT ^= 1;
-        let surface = &mut *addr_of_mut!(SURFACES[NEXT]);
-        surface.draw(width(), HEIGHT, scale, true, |c| paint(c, ink))
+/// The icon for a light or a dark menu bar, as layer contents. Drawn when first asked for after
+/// a change, so the look that no menu bar uses costs nothing.
+pub fn picture(dark: bool) -> Id {
+    struct Look {
+        /// They take turns, so that the one on screen is never drawn on.
+        surfaces: [Surface; 2],
+        current: usize,
+        contents: Id,
+        version: u32,
     }
+    const NEW: Look =
+        Look { surfaces: [Surface::NONE, Surface::NONE], current: 0, contents: NIL, version: 0 };
+    static mut LOOKS: [Look; 2] = [NEW; 2];
+    let version = state().version;
+    let look = unsafe { &mut (*addr_of_mut!(LOOKS))[dark as usize] };
+    if look.version != version {
+        look.version = version;
+        look.current ^= 1;
+        let ink = if dark { WHITE } else { Ink::Rgb(0.1, 0.1, 0.1) };
+        look.contents = look.surfaces[look.current].draw(width(), HEIGHT, SCALE, true, |c| paint(c, ink));
+    }
+    look.contents
 }
 
 fn columns_width(s: &State) -> f64 {
@@ -152,10 +170,10 @@ pub fn part_at(x: f64, y: f64) -> Part {
     Part::Battery
 }
 
-/// Width of the whole icon.
+/// Width of the whole icon, in whole points so that the text stays sharp.
 pub fn width() -> f64 {
     let s = state();
-    columns_width(s) + PAD + s.battery + 3.0
+    (columns_width(s) + PAD + s.battery + 3.0 + 0.99) as i32 as f64
 }
 
 fn font(size: f64, weight: f64) -> Id {
@@ -199,12 +217,11 @@ fn paint(c: &Canvas, ink: Ink) {
     }
 
     // Green while charging, blue on the adapter, yellow on battery: the same as in the window.
-    let name = match (shown.charging, shown.external) {
-        (true, _) => c"systemGreenColor",
-        (false, true) => c"systemBlueColor",
-        (false, false) => c"systemYellowColor",
+    let color = match (shown.charging, shown.external) {
+        (true, _) => Ink::Rgb(0.20, 0.78, 0.35),
+        (false, true) => Ink::Rgb(0.0, 0.53, 1.0),
+        (false, false) => Ink::Rgb(0.95, 0.75, 0.10),
     };
-    let color = Ink::Cg(msg![shared(c"NSColor", name), c"CGColor"; Id]);
     let body = rect(x + PAD, (HEIGHT - BODY_HEIGHT) / 2.0, s.battery, BODY_HEIGHT);
     c.fill(body, 5.0, color);
     c.outline(rect(body.x + 0.5, body.y + 0.5, body.w - 1.0, body.h - 1.0), 4.5, 1.0, WHITE);

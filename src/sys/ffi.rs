@@ -23,6 +23,9 @@ extern "C" {
     pub fn sel_registerName(name: *const c_char) -> Sel;
     pub fn objc_allocateClassPair(sup: Id, name: *const c_char, extra: usize) -> Id;
     pub fn objc_registerClassPair(cls: Id);
+    pub fn class_getInstanceMethod(cls: Id, sel: Sel) -> Id;
+    pub fn method_getTypeEncoding(method: Id) -> *const c_char;
+    pub fn method_setImplementation(method: Id, imp: *const c_void) -> *const c_void;
     pub fn class_addMethod(cls: Id, sel: Sel, imp: *const c_void, types: *const c_char) -> bool;
     pub fn objc_autoreleasePoolPush() -> Id;
     pub fn objc_autoreleasePoolPop(pool: Id);
@@ -111,6 +114,7 @@ extern "C" {
     pub static kCGColorSpaceGenericGrayGamma2_2: Cf;
     pub fn CGColorSpaceCreateWithName(name: Cf) -> Id;
     pub fn CGColorCreateGenericGrayGamma2_2(white: f64, alpha: f64) -> Id;
+    pub fn CGColorCreateSRGB(r: f64, g: f64, b: f64, a: f64) -> Id;
     pub fn CGPathCreateMutable() -> Id;
     pub fn CGPathCreateWithRoundedRect(r: Rect, rx: f64, ry: f64, m: Cf) -> Id;
     pub fn CGPathMoveToPoint(p: Id, m: Cf, x: f64, y: f64);
