@@ -7,15 +7,24 @@ with macOS 27.3.1. Other Macs will differ, for example with the number of spaces
 
 | State | Limit | Measured |
 |---|---|---|
-| Menu bar process | 9 MB | 6.5 MB |
+| Menu bar process | 9 MB | 6.5 MB, [at times up to 8.8 MB](#the-figures-move-by-about-2-mb) |
 | Menu bar process, after 1 hour | 9 MB | 6.5 MB, after 65 minutes |
-| Window process, any tab | 10 MB | 6.1–6.3 MB |
+| Window process, any tab | 10 MB | 6.0–6.5 MB, highest in Battery |
 | Window process, 50 tab changes | 0.5 MB of growth | none: 6.7 MB at first, 6.5 MB at the end |
 | Peak while the window opens | 15 MB | 7.3–7.6 MB |
 | Average CPU, window closed | 1% | 0.3% |
 
 `ps`, `top` and `nettop` add up to 5 MB while they run. The window server also holds about 3 to 6 MB
 for an open window, which does not show in the app's own figure.
+
+### The figures move by about 2 MB
+
+The menu bar process stayed at 6.5 MB for an hour in one test. In later tests it was at 8.3 to 8.8 MB, and a
+running copy rose from 6.8 to 8.7 MB when other items were added to the menu bar. The heap holds just as much, but
+macOS does not take back its free pages. Purging more often did not change this.
+
+So **only compare versions that run at the same moment**. Measured that way in the high state, the version before
+[shared mirrors](02-architecture.md#the-menu-bar-item-and-its-mirrors) used 10 MB, and the current one 8.4 MB.
 
 ## How close to the minimum
 
@@ -36,7 +45,7 @@ way to add a menu bar item.
 | One bitmap for all [mirrors of the item](02-architecture.md#the-menu-bar-item-and-its-mirrors) | 1.0 MB | `bar/mirrors.rs` |
 | Stopping AppKit from taking pictures for them | 0.6 MB | `bar/mirrors.rs` |
 | Drawing the item into a layer, not as a new `NSImage` | two thirds of the CPU time | `bar/mod.rs` |
-| Charts, rings and coloured text as vector shapes | no bitmaps at all | `panel/page.rs` |
+| Charts, rings and coloured text as vector shapes | no bitmaps at all | `panel/page.rs`, `panel/charts.rs` |
 | Text and grays at one byte per pixel | 3 MB per window | `panel/page.rs` |
 
 ## Kept from PowerFlow
@@ -66,7 +75,7 @@ Differences below about 0.1 MB are within the variation between launches.
 | One icon surface instead of two | no measurable saving, but simpler, so it stayed |
 | Leaving out app icons in process lists | 0.1–0.2 MB, not worth it |
 
-PowerFlow has [its own list](../../battery/docs/memory.md#what-did-not-help). Do not retry those either.
+PowerFlow has [its own list](https://github.com/abhinavdev24/PowerFlow/blob/main/docs/memory.md#what-did-not-help). Do not retry those either.
 
 ## Does unloading a tab work?
 

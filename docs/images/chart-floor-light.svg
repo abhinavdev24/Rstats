@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 232" width="760" height="232" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" role="img" aria-label="Close to the minimum: First version 8.4 MB; Now 6.5 MB">
+<rect width="760" height="232" rx="12" fill="#ffffff"/>
+<text x="24" y="36" font-size="18" font-weight="600" fill="#191919">Close to the minimum</text>
+<text x="24" y="58" font-size="13" fill="#666666">The menu bar process, before and after optimizing</text>
+<path d="M250.0 98V178" stroke="#e4e4e4"/><text x="250.0" y="196" font-size="12" text-anchor="middle" fill="#666666">0</text>
+<path d="M338.0 98V178" stroke="#e4e4e4"/><text x="338.0" y="196" font-size="12" text-anchor="middle" fill="#666666">2</text>
+<path d="M426.0 98V178" stroke="#e4e4e4"/><text x="426.0" y="196" font-size="12" text-anchor="middle" fill="#666666">4</text>
+<path d="M514.0 98V178" stroke="#e4e4e4"/><text x="514.0" y="196" font-size="12" text-anchor="middle" fill="#666666">6</text>
+<path d="M602.0 98V178" stroke="#e4e4e4"/><text x="602.0" y="196" font-size="12" text-anchor="middle" fill="#666666">8</text>
+<path d="M690.0 98V178" stroke="#e4e4e4"/><text x="690.0" y="196" font-size="12" text-anchor="middle" fill="#666666">10 MB</text>
+<text x="238" y="126.0" font-size="14" text-anchor="end" fill="#191919">First version</text>
+<path d="M250 111.0h365.6a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4H250z" fill="#a3a8b0"/>
+<text x="627.6" y="126.0" font-size="14" font-weight="600" fill="#191919">8.4 MB</text>
+<text x="238" y="164.0" font-size="14" text-anchor="end" fill="#191919">Now</text>
+<path d="M250 149.0h282.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4H250z" fill="#257de0"/>
+<text x="544.0" y="164.0" font-size="14" font-weight="600" fill="#191919">6.5 MB</text>
+<path d="M518.4 98V178" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/><text x="518.4" y="91" font-size="12" text-anchor="middle" fill="#666666">empty app: 6.1 MB</text>
+<text x="24" y="218" font-size="12" fill="#666666">Measured on the same evening. rstats can use about 2 MB more at other times.</text>
+</svg>

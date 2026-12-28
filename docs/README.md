@@ -1,8 +1,8 @@
 # rstats documentation
 
 rstats is a macOS menu bar monitor for **CPU, GPU, RAM, Network and Battery**, written in Rust
-with no crates. It takes its features from [Stats](../../../gitclones/stats) and its memory
-strategy from [PowerFlow](../../battery/docs/memory.md).
+with no crates. It takes its features from [Stats](https://github.com/exelban/stats) and its memory
+strategy from [PowerFlow](https://github.com/abhinavdev24/PowerFlow/blob/main/docs/memory.md).
 
 ## Results
 
@@ -10,8 +10,8 @@ Physical footprint, measured on an M5 Mac with 24 GB and macOS 27.3.1 on 2026-12
 
 | | Target | Measured |
 |---|---|---|
-| Window closed | 9 MB | **6.5 MB** |
-| Window process, any tab | 10 MB | **6.1–6.3 MB** |
+| Window closed | 9 MB | **6.5 MB**, [at times up to 8.8 MB](04-memory-and-cpu.md#the-figures-move-by-about-2-mb) |
+| Window process, any tab | 10 MB | **6.0–6.5 MB** |
 | Both, window open | 19 MB | **12.8 MB** |
 | Stats, as configured on the same Mac | – | 207 MB, including modules rstats does not have |
 

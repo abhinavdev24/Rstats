@@ -42,7 +42,7 @@ All of these were used by the finished app on an M5 Mac, as a normal user.
 ## CPU and GPU temperature
 
 The average of the SMC sensors that Stats marks for averaging. They differ by chip generation, so
-the lists come from [`values.swift`](../../../gitclones/stats/Modules/Sensors/values.swift).
+the lists come from [`values.swift`](https://github.com/exelban/stats/blob/master/Modules/Sensors/values.swift).
 
 | On this M5 | Keys listed | Keys that answered | Reading |
 |---|---|---|---|
@@ -86,7 +86,7 @@ seconds, and only in the two tabs that need it.
 
 ## Privacy
 
-rstats is read-only and sends no usage data. Only these requests leave the Mac,
+rstats sends no usage data. Only these requests leave the Mac,
 and none are made while the window is closed:
 
 | Request | When |

@@ -117,7 +117,7 @@ longer than 6 seconds is ended, and the previous rows stay on screen.
 
 ## Source layout
 
-*Copy* means taken from [PowerFlow](../../battery/rust/src), with small changes.
+*Copy* means taken from [PowerFlow](https://github.com/abhinavdev24/PowerFlow/tree/main/rust/src), with small changes.
 
 | Path in `src` | Purpose | Origin |
 |---|---|---|
@@ -125,7 +125,7 @@ longer than 6 seconds is ended, and the previous rows stay on screen.
 | `slim.rs` | process-wide memory reduction | copy |
 | `sys/` | bindings, Objective-C helpers, formatting | copy, extended |
 | `draw/` | shapes, text and icons on a bitmap | copy, plus light mode and new icons |
-| `flow.rs` | power flow logic and geometry | copy, new sizes |
+| `flow.rs` | power flow logic and geometry | exact copy |
 | `history.rs` | shared history file | new |
 | `format.rs` | bytes, speeds, times | new |
 | `read/cpu.rs`, `gpu.rs`, `ram.rs`, `net.rs`, `ping.rs` | system totals | new |
@@ -136,13 +136,18 @@ longer than 6 seconds is ended, and the previous rows stay on screen.
 | `read/procs.rs`, `tool.rs` | process lists, running Apple's tools | new |
 | `bar/mod.rs`, `icon.rs`, `child.rs` | sampling, menu bar item, child process | copy, extended |
 | `bar/mirrors.rs` | one bitmap for all mirrors of the item | new |
+| `bar/debug.rs` | test hooks | new |
 | `panel/window.rs` | window, layers, position | copy |
-| `panel/mod.rs` | events, changing tabs, purging, footprint check, header | new |
+| `panel/mod.rs` | state, changing tabs, purging, footprint check, redrawing | new |
+| `panel/input.rs` | clicks, pointer, closing | new |
+| `panel/header.rs` | temperatures, title, tab bar | new |
 | `panel/tab.rs` | what all tabs have in common | new |
-| `panel/page.rs` | rows, rings, charts and process lists | new |
+| `panel/page.rs` | section titles, rows and rings | new |
+| `panel/charts.rs` | area charts | new |
+| `panel/processes.rs` | process lists, app icons, force quit cross | new |
 | `panel/menu.rs`, `debug.rs` | right-click menu, test hooks | copy, extended |
 | `panel/tab_cpu.rs`, `tab_gpu.rs`, `tab_ram.rs`, `tab_net.rs`, `tab_battery.rs` | the tabs | new |
-| `panel/ribbons.rs` | animated power flow | copy |
+| `panel/ribbons.rs` | charge bar and animated power flow | copy, plus light mode |
 
-PowerFlow's [conventions](../../battery/docs/rust.md#conventions) for `msg!`, `fmt!`, static blocks and
+PowerFlow's [conventions](https://github.com/abhinavdev24/PowerFlow/blob/main/docs/rust.md#conventions) for `msg!`, `fmt!`, static blocks and
 ownership apply here too.

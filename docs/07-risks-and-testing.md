@@ -52,10 +52,15 @@ Debug builds only, following PowerFlow:
 | `RS_DEMO=c`, `a`, `p`, `d` or `m` | made-up charging, assisting, on adapter, on battery or measuring |
 | `RS_STAY=1` | window stays open when clicking elsewhere |
 | `RS_LOOK=dark` or `light` | ignores the system's appearance |
-| `RS_PNG=file.png` | saves a picture of the window after 5 seconds, then exits |
+| `RS_PNG=file.png` | saves a picture of the window after 5 seconds, or `RS_WAIT` seconds, then exits |
+| `RS_FRAMES=24` | with `RS_PNG`: saves this many pictures of one round of the animation |
+| `RS_PRIVATE=1` | shows example addresses, for screenshots |
 | `RS_BAR_PNG=file.png` | saves a picture of the menu bar item |
 | `RS_SWITCH=50` | changes tab 50 times and prints the footprint after each purge |
 | `RS_CLICK=1` | acts out a click on the menu bar item every 4 seconds |
+| `RS_POINT=name` | after 3 seconds, points at the cross of the process with this name |
+| `RS_KILL=1` | with `RS_POINT`: also clicks the cross, which really ends the process |
+| `RS_MONITOR=1` | opens Activity Monitor |
 | `RS_ROOM=800` | acts as if the screen were this high |
 | `RS_LIMIT=1` | footprint in MB above which a new window takes over |
 | `RS_PURGE=8` | redraws between purges in the menu bar process |

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 418" width="760" height="418" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" role="img" aria-label="What each optimization saves: Plain window, not a popover 10 MB; Tightly packed allocator 3.7 MB; Gray bitmap, 1 byte per pixel 3 MB; Own icons, not SF Symbols 1.9 MB; One picture for all spaces 1.0 MB; No AppKit snapshots 0.6 MB; GPU driver kept out 0.6 MB">
+<rect width="760" height="418" rx="12" fill="#191919"/>
+<text x="24" y="36" font-size="18" font-weight="600" fill="#efefef">What each optimization saves</text>
+<text x="24" y="58" font-size="13" fill="#9c9c9c">Megabytes saved in the process it applies to</text>
+<rect x="24" y="75" width="11" height="11" rx="3" fill="#338ced"/><text x="41" y="85" font-size="13" fill="#efefef">Measured in rstats</text>
+<rect x="184" y="75" width="11" height="11" rx="3" fill="#e76624"/><text x="201" y="85" font-size="13" fill="#efefef">Measured in PowerFlow, which shares the technique</text>
+<path d="M250.0 110V380" stroke="#333333"/><text x="250.0" y="398" font-size="12" text-anchor="middle" fill="#9c9c9c">0</text>
+<path d="M323.3 110V380" stroke="#333333"/><text x="323.3" y="398" font-size="12" text-anchor="middle" fill="#9c9c9c">2</text>
+<path d="M396.7 110V380" stroke="#333333"/><text x="396.7" y="398" font-size="12" text-anchor="middle" fill="#9c9c9c">4</text>
+<path d="M470.0 110V380" stroke="#333333"/><text x="470.0" y="398" font-size="12" text-anchor="middle" fill="#9c9c9c">6</text>
+<path d="M543.3 110V380" stroke="#333333"/><text x="543.3" y="398" font-size="12" text-anchor="middle" fill="#9c9c9c">8</text>
+<path d="M616.7 110V380" stroke="#333333"/><text x="616.7" y="398" font-size="12" text-anchor="middle" fill="#9c9c9c">10</text>
+<path d="M690.0 110V380" stroke="#333333"/><text x="690.0" y="398" font-size="12" text-anchor="middle" fill="#9c9c9c">12 MB</text>
+<text x="238" y="138.0" font-size="14" text-anchor="end" fill="#efefef">Plain window, not a popover</text>
+<path d="M250 123.0h362.7a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4H250z" fill="#e76624"/>
+<text x="624.7" y="138.0" font-size="14" font-weight="600" fill="#efefef">10 MB</text>
+<text x="238" y="176.0" font-size="14" text-anchor="end" fill="#efefef">Tightly packed allocator</text>
+<path d="M250 161.0h131.7a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4H250z" fill="#e76624"/>
+<text x="393.7" y="176.0" font-size="14" font-weight="600" fill="#efefef">3.7 MB</text>
+<text x="238" y="214.0" font-size="14" text-anchor="end" fill="#efefef">Gray bitmap, 1 byte per pixel</text>
+<path d="M250 199.0h106.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4H250z" fill="#338ced"/>
+<text x="368.0" y="214.0" font-size="14" font-weight="600" fill="#efefef">3 MB</text>
+<text x="238" y="252.0" font-size="14" text-anchor="end" fill="#efefef">Own icons, not SF Symbols</text>
+<path d="M250 237.0h65.7a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4H250z" fill="#e76624"/>
+<text x="327.7" y="252.0" font-size="14" font-weight="600" fill="#efefef">1.9 MB</text>
+<text x="238" y="290.0" font-size="14" text-anchor="end" fill="#efefef">One picture for all spaces</text>
+<path d="M250 275.0h32.7a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4H250z" fill="#338ced"/>
+<text x="294.7" y="290.0" font-size="14" font-weight="600" fill="#efefef">1.0 MB</text>
+<text x="238" y="328.0" font-size="14" text-anchor="end" fill="#efefef">No AppKit snapshots</text>
+<path d="M250 313.0h18.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4H250z" fill="#338ced"/>
+<text x="280.0" y="328.0" font-size="14" font-weight="600" fill="#efefef">0.6 MB</text>
+<text x="238" y="366.0" font-size="14" text-anchor="end" fill="#efefef">GPU driver kept out</text>
+<path d="M250 351.0h18.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4H250z" fill="#e76624"/>
+<text x="280.0" y="366.0" font-size="14" font-weight="600" fill="#efefef">0.6 MB</text>
+</svg>

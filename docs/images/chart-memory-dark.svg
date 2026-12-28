@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 256" width="760" height="256" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" role="img" aria-label="Memory use: Stats 207 MB; rstats, window open 12.8 MB; rstats, window closed 6.5 MB">
+<rect width="760" height="256" rx="12" fill="#191919"/>
+<text x="24" y="36" font-size="18" font-weight="600" fill="#efefef">Memory use</text>
+<text x="24" y="58" font-size="13" fill="#9c9c9c">Physical footprint, as in Activity Monitor. Lower is better.</text>
+<path d="M250.0 84V202" stroke="#333333"/><text x="250.0" y="220" font-size="12" text-anchor="middle" fill="#9c9c9c">0</text>
+<path d="M350.0 84V202" stroke="#333333"/><text x="350.0" y="220" font-size="12" text-anchor="middle" fill="#9c9c9c">50</text>
+<path d="M450.0 84V202" stroke="#333333"/><text x="450.0" y="220" font-size="12" text-anchor="middle" fill="#9c9c9c">100</text>
+<path d="M550.0 84V202" stroke="#333333"/><text x="550.0" y="220" font-size="12" text-anchor="middle" fill="#9c9c9c">150</text>
+<path d="M650.0 84V202" stroke="#333333"/><text x="650.0" y="220" font-size="12" text-anchor="middle" fill="#9c9c9c">200 MB</text>
+<text x="238" y="112.0" font-size="14" text-anchor="end" fill="#efefef">Stats</text>
+<path d="M250 97.0h410.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4H250z" fill="#6e747d"/>
+<text x="672.0" y="112.0" font-size="14" font-weight="600" fill="#efefef">207 MB</text>
+<text x="238" y="150.0" font-size="14" text-anchor="end" fill="#efefef">rstats, window open</text>
+<path d="M250 135.0h21.6a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4H250z" fill="#338ced"/>
+<text x="283.6" y="150.0" font-size="14" font-weight="600" fill="#efefef">12.8 MB</text>
+<text x="238" y="188.0" font-size="14" text-anchor="end" fill="#efefef">rstats, window closed</text>
+<path d="M250 173.0h9.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4H250z" fill="#338ced"/>
+<text x="271.0" y="188.0" font-size="14" font-weight="600" fill="#efefef">6.5 MB</text>
+<text x="24" y="242" font-size="12" fill="#9c9c9c">Stats was measured as set up on the same Mac, with some modules that rstats does not have. rstats can use 2 MB more at times.</text>
+</svg>

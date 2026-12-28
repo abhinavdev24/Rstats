@@ -46,7 +46,7 @@ Speeds of 100 to 499 do not fit in two digits, so they stay at 99 until they rou
 
 ## The window
 
-296 pt wide with 280 pt of content, like Stats. It follows the system's light or dark appearance.
+320 pt wide with 304 pt of content, so that PowerFlow's diagram fits at its own size. It follows the system's light or dark appearance.
 
 ```
 ┌──────────────────────────────────┐
@@ -57,6 +57,13 @@ Speeds of 100 to 499 do not fit in two digits, so they stay at 99 until they rou
 ```
 
 On a small screen the process list gets shorter, so that the window always fits.
+
+In every process list:
+
+- Pointing at a row shows a cross in place of its icon. Clicking the cross force quits that process at once, without asking. The row then says **Ended**.
+- System processes show no cross, because macOS does not let a normal user end them.
+- The list holds still while the pointer is on it, so that a click cannot hit a process that has just moved there.
+- The bars button next to **Top processes** opens Activity Monitor on the matching page. It has no GPU page, so from the GPU tab it opens on the page used last.
 
 The header replaces the Activity Monitor and settings buttons that Stats has there. Both
 temperatures are averages over all core sensors, refreshed every 2 seconds.
@@ -121,7 +128,7 @@ Performance cores (indigo) appear only on chips that have them.
 | Section | Content |
 |---|---|
 | **Power flow** | [animated diagram](05-power-flow.md), replacing the battery picture and percentage |
-| Caption | `77% · On battery` |
+| Charge bar | `77%` and an icon for the state, in the state's colour |
 | Usage history | 60 bars, 12 minutes each, so 12 hours |
 | Details | source, time to charge or discharge |
 | Battery | maximum and design capacity with bar, health, cycles, temperature, power, current, voltage |
