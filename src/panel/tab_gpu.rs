@@ -37,11 +37,15 @@ impl Gpu {
     }
     pub fn draw(&mut self, p: &mut Page) {
         let now = &p.record.now;
-        p.dashboard(now.gpu, &[(now.gpu, Color::Blue)], [
-            (&fmt!(c"%d%%", format::round(self.extras.engine * 100.0) as i32), c"ANE utilization"),
-            (&format::memory(now.gpu_mem), c"Memory usage"),
-            (&fmt!(c"%.0f", self.extras.fps), c"FPS"),
-        ]);
+        p.dashboard(
+            now.gpu,
+            &[(now.gpu, Color::Blue)],
+            [
+                (&fmt!(c"%d%%", format::round(self.extras.engine * 100.0) as i32), c"ANE utilization"),
+                (&format::memory(now.gpu_mem), c"Memory usage"),
+                (&fmt!(c"%.0f", self.extras.fps), c"FPS"),
+            ],
+        );
         p.separator(c"Usage history", None);
         self.chart.draw(p, p.y, CHART, |s| s.gpu as f64 / 10000.0);
         p.y += CHART;

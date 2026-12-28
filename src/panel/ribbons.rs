@@ -43,7 +43,8 @@ impl Ribbon {
         Tone::Text.ink().with(|c| msg![r.label, c"setFillColor:", c => Id; ()]);
         let from = numbers([-0.5, -0.25, 0.0]);
 
-        let still = msg![shared(c"NSWorkspace", c"sharedWorkspace"), c"accessibilityDisplayShouldReduceMotion"; bool];
+        let still =
+            msg![shared(c"NSWorkspace", c"sharedWorkspace"), c"accessibilityDisplayShouldReduceMotion"; bool];
         if still {
             msg![r.gradient, c"setLocations:", numbers([0.2, 0.5, 0.8]) => Id; ()];
             return r;

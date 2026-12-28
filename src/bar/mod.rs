@@ -140,7 +140,10 @@ fn pause_with_display(target: Id) {
     }
     let center = msg![shared(c"NSWorkspace", c"sharedWorkspace"), c"notificationCenter"; Id];
     for (action, name) in unsafe {
-        [(c"sleep:", NSWorkspaceScreensDidSleepNotification), (c"wake:", NSWorkspaceScreensDidWakeNotification)]
+        [
+            (c"sleep:", NSWorkspaceScreensDidSleepNotification),
+            (c"wake:", NSWorkspaceScreensDidWakeNotification),
+        ]
     } {
         msg![center, c"addObserver:selector:name:object:",
             target => Id, sel(action) => Sel, name => Id, NIL => Id; ()];
@@ -196,7 +199,8 @@ extern "C" fn act(_: Id, _: Sel, _: Id) {
     static mut STEP: usize = 0;
     let area = msg![msg![button(), c"window"; Id], c"frame"; Rect];
     unsafe {
-        let tab = [panel::CPU, panel::GPU, panel::GPU, panel::NETWORK, panel::BATTERY, panel::BATTERY][STEP % 6];
+        let tab =
+            [panel::CPU, panel::GPU, panel::GPU, panel::NETWORK, panel::BATTERY, panel::BATTERY][STEP % 6];
         STEP += 1;
         choose(tab, area);
         dprintf(2, c"chose %d, window open: %d\n".as_ptr(), tab, child::is_open() as i32);

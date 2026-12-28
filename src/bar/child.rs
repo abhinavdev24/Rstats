@@ -32,12 +32,8 @@ pub fn watch(on_reopen: fn()) {
     unsafe {
         ON_REOPEN = on_reopen;
         let kind = &raw const _dispatch_source_type_signal;
-        let s = dispatch_source_create(
-            kind.cast(),
-            SIGCHLD as usize,
-            0,
-            (&raw const _dispatch_main_q).cast(),
-        );
+        let s =
+            dispatch_source_create(kind.cast(), SIGCHLD as usize, 0, (&raw const _dispatch_main_q).cast());
         dispatch_source_set_event_handler_f(s, ended);
         dispatch_resume(s);
     }

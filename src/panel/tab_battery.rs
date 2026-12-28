@@ -71,7 +71,15 @@ impl Battery {
     pub fn height(&self) -> f64 {
         let Some(s) = &self.shown else { return flow::HEIGHT + CAPTION + PROCESSES };
         let adapter = if s.status.external { SEPARATOR + 3.0 * ROW } else { 0.0 };
-        flow::HEIGHT + CAPTION + 3.0 * SEPARATOR + CHART + 2.0 * ROW + CAPACITY + 6.0 * ROW + adapter + PROCESSES
+        flow::HEIGHT
+            + CAPTION
+            + 3.0 * SEPARATOR
+            + CHART
+            + 2.0 * ROW
+            + CAPACITY
+            + 6.0 * ROW
+            + adapter
+            + PROCESSES
     }
 
     pub fn draw(&mut self, p: &mut Page) {

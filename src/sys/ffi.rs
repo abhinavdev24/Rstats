@@ -263,7 +263,12 @@ extern "C" {
     pub static _dispatch_main_q: [u8; 64];
     pub static _dispatch_source_type_read: [u8; 64];
     pub static _dispatch_source_type_signal: [u8; 64];
-    pub fn dispatch_source_create(kind: *const c_void, handle: usize, mask: usize, queue: *const c_void) -> Id;
+    pub fn dispatch_source_create(
+        kind: *const c_void,
+        handle: usize,
+        mask: usize,
+        queue: *const c_void,
+    ) -> Id;
     pub fn dispatch_set_context(o: Id, context: *mut c_void);
     pub fn dispatch_source_set_event_handler_f(s: Id, f: extern "C" fn(*mut c_void));
     pub fn dispatch_source_set_cancel_handler_f(s: Id, f: extern "C" fn(*mut c_void));

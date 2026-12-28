@@ -48,8 +48,7 @@ impl Report {
             }
             let channels = Owned(CFDictionaryCreateMutableCopy(null(), 0, found.0));
             let mut chosen = null();
-            let subscription =
-                Owned(IOReportCreateSubscription(null(), channels.0, &mut chosen, 0, null()));
+            let subscription = Owned(IOReportCreateSubscription(null(), channels.0, &mut chosen, 0, null()));
             drop(Owned(chosen));
             if subscription.0.is_null() {
                 return None;

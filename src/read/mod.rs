@@ -27,9 +27,8 @@ pub fn rate(before: f64, after: f64, seconds: f64) -> Option<f64> {
 pub fn sysctl_value<T: Copy + Default>(name: &CStr) -> Option<T> {
     let mut v = T::default();
     let mut n = size_of::<T>();
-    let r = unsafe {
-        sysctlbyname(name.as_ptr(), &mut v as *mut T as *mut c_void, &mut n, core::ptr::null(), 0)
-    };
+    let r =
+        unsafe { sysctlbyname(name.as_ptr(), &mut v as *mut T as *mut c_void, &mut n, core::ptr::null(), 0) };
     (r == 0 && n == size_of::<T>()).then_some(v)
 }
 

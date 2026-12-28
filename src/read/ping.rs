@@ -25,7 +25,7 @@ static mut OPEN: *mut Ping = core::ptr::null_mut();
 
 /// The checksum used by ICMP: the sum of all 16-bit words, folded and inverted.
 fn checksum(packet: &[u8]) -> u16 {
-    let mut sum: u32 = packet.chunks_exact(2).map(|w| u16::from_be_bytes([w[0], w[1]]) as u32).sum();
+    let mut sum: u32 = packet.as_chunks::<2>().0.iter().map(|w| u16::from_be_bytes(*w) as u32).sum();
     while sum >> 16 != 0 {
         sum = (sum & 0xFFFF) + (sum >> 16);
     }

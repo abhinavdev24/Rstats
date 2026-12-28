@@ -24,14 +24,18 @@ pub struct Ram {
 
 impl Ram {
     pub fn open() -> Ram {
-        Ram { processes: Memory::NEW, top_at: 0.0, chart: Chart::new(Color::Blue, false), icons: Icons::new() }
+        Ram {
+            processes: Memory::NEW,
+            top_at: 0.0,
+            chart: Chart::new(Color::Blue, false),
+            icons: Icons::new(),
+        }
     }
     pub fn read(&mut self) {
         if clock() - self.top_at > TOP_INTERVAL {
             self.top_at = clock();
             self.processes.start();
-            let command =
-                [c"/usr/bin/top", c"-l", c"1", c"-o", c"mem", c"-n", c"40", c"-stats", c"pid,mem"];
+            let command = [c"/usr/bin/top", c"-l", c"1", c"-o", c"mem", c"-n", c"40", c"-stats", c"pid,mem"];
             tool::start(0, &command, line, |_| end());
         } else {
             self.list();
@@ -45,11 +49,15 @@ impl Ram {
         let r = &p.record.now.ram;
         let share = |v: f64| v / r.total.max(1.0);
         let parts = [(r.app, Color::Blue), (r.wired, Color::Orange), (r.compressed, Color::Pink)];
-        p.dashboard(share(r.used), &parts.map(|(v, c)| (share(v), c)), [
-            (&memory(r.used), c"Usage"),
-            (&fmt!(c"%d%%", round(r.pressure) as i32), c"Memory pressure"),
-            (&memory(r.swap), c"Swap"),
-        ]);
+        p.dashboard(
+            share(r.used),
+            &parts.map(|(v, c)| (share(v), c)),
+            [
+                (&memory(r.used), c"Usage"),
+                (&fmt!(c"%d%%", round(r.pressure) as i32), c"Memory pressure"),
+                (&memory(r.swap), c"Swap"),
+            ],
+        );
         p.separator(c"Usage history", None);
         self.chart.draw(p, p.y, CHART, |s| s.ram as f64 / 10000.0);
         p.y += CHART;

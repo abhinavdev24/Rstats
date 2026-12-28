@@ -24,7 +24,8 @@ impl Surface {
             let n = |v: usize| msg![cls(c"NSNumber"), c"numberWithUnsignedLong:", v => usize; Id];
             let (bytes, format) = if color { (4, *b"BGRA") } else { (1, *b"L008") };
             unsafe {
-                let keys = [kIOSurfaceWidth, kIOSurfaceHeight, kIOSurfaceBytesPerElement, kIOSurfacePixelFormat];
+                let keys =
+                    [kIOSurfaceWidth, kIOSurfaceHeight, kIOSurfaceBytesPerElement, kIOSurfacePixelFormat];
                 let values = [n(pw), n(ph), n(bytes), n(u32::from_be_bytes(format) as usize)];
                 let properties = msg![cls(c"NSDictionary"), c"dictionaryWithObjects:forKeys:count:",
                     values.as_ptr() => *const Id, keys.as_ptr() => *const Id, 4 => usize; Id];

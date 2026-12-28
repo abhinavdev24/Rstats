@@ -188,7 +188,9 @@ mod tests {
     fn lines_survive_being_cut_anywhere() {
         let (mut line, mut len, mut out) = ([0; LINE], 0, vec![]);
         for part in ["on", "e\ntwo\n\nth", "ree\nrest"] {
-            split(&mut line, &mut len, part.as_bytes(), |l| out.push(String::from_utf8_lossy(l).into_owned()));
+            split(&mut line, &mut len, part.as_bytes(), |l| {
+                out.push(String::from_utf8_lossy(l).into_owned())
+            });
         }
         assert_eq!(out, ["one", "two", "", "three"]);
         let long = "x".repeat(1000) + "\n";

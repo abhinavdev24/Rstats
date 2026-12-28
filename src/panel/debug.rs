@@ -48,7 +48,8 @@ mod hooks {
         let all = rect(f64::INFINITY, f64::INFINITY, 0.0, 0.0);
         let image = unsafe { CGWindowListCreateImage(all, 8, n as u32, 0) };
         if !image.is_null() {
-            let rep = msg![msg![cls(c"NSBitmapImageRep"), c"alloc"; Id], c"initWithCGImage:", image => Id; Id];
+            let rep =
+                msg![msg![cls(c"NSBitmapImageRep"), c"alloc"; Id], c"initWithCGImage:", image => Id; Id];
             let none = shared(c"NSDictionary", c"dictionary");
             let data = msg![rep, c"representationUsingType:properties:", 4 => usize, none => Id; Id];
             msg![data, c"writeToFile:atomically:", ns(env(c"RS_PNG")) => Id, true => bool; bool];
@@ -63,7 +64,13 @@ mod hooks {
                 return;
             }
             let (n, which) = (ui().changes, ui().which);
-            dprintf(1, c"%d %s %.2f MB\n".as_ptr(), n, tab::NAMES[which as usize].as_ptr(), bytes / 1048576.0);
+            dprintf(
+                1,
+                c"%d %s %.2f MB\n".as_ptr(),
+                n,
+                tab::NAMES[which as usize].as_ptr(),
+                bytes / 1048576.0,
+            );
             if n as f64 >= atof(changes) {
                 exit(0);
             }

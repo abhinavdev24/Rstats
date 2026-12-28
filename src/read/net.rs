@@ -16,12 +16,11 @@ pub struct Traffic {
     before: [(f64, f64); INTERFACES],
 }
 impl Traffic {
-    pub const NEW: Traffic =
-        Traffic { index: [0; INTERFACES], age: 0, before: [(0.0, 0.0); INTERFACES] };
+    pub const NEW: Traffic = Traffic { index: [0; INTERFACES], age: 0, before: [(0.0, 0.0); INTERFACES] };
 
     /// Bytes sent and received since the last call.
     pub fn read(&mut self) -> (f64, f64) {
-        if self.age % 15 == 0 {
+        if self.age.is_multiple_of(15) {
             for i in 0..INTERFACES {
                 let index = unsafe { if_nametoindex(fmt!(c"en%d", i as i32).p()) };
                 if index != self.index[i] {
@@ -92,9 +91,7 @@ impl Details {
     pub fn read() -> Option<Details> {
         let blank = BLANK;
         let mut d = Details { title: blank, up: false, mac: blank, ip: blank, name: blank };
-        let state = Owned(unsafe {
-            SCDynamicStoreCopyValue(null(), cfstr(c"State:/Network/Global/IPv4").0)
-        });
+        let state = Owned(unsafe { SCDynamicStoreCopyValue(null(), cfstr(c"State:/Network/Global/IPv4").0) });
         string(value(state.0, cfstr(c"PrimaryInterface").0), &mut d.name);
         // With a VPN the primary interface is a tunnel. Show the physical one below it instead.
         if d.name[0] as u8 != b'e' {
@@ -204,7 +201,8 @@ mod tests {
         for l in ["fl=1", "ip=2001:db8::1", "loc=US", "tls=TLSv1.3"] {
             p.line(l.as_bytes());
         }
-        let text = |b: &[c_char]| b.iter().take_while(|c| **c != 0).map(|c| *c as u8 as char).collect::<String>();
+        let text =
+            |b: &[c_char]| b.iter().take_while(|c| **c != 0).map(|c| *c as u8 as char).collect::<String>();
         assert_eq!((text(&p.ip).as_str(), text(&p.country).as_str()), ("2001:db8::1", "US"));
         p.line(b"loc=TOOLONG");
         p.line(b"ip=<script>");

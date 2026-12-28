@@ -46,8 +46,7 @@ struct State {
     hold: [u8; COLUMNS],
     battery: f64,
 }
-static mut STATE: State =
-    State { shown: None, widths: [0.0; COLUMNS], hold: [0; COLUMNS], battery: 0.0 };
+static mut STATE: State = State { shown: None, widths: [0.0; COLUMNS], hold: [0; COLUMNS], battery: 0.0 };
 
 fn state() -> &'static mut State {
     unsafe { &mut *addr_of_mut!(STATE) }

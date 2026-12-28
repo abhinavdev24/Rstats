@@ -1,7 +1,7 @@
 //! The "Top processes" lists.
 
-use super::cf::{items, number, string, value, Text, BLANK};
 use super::cf::{cfstr, Entries, Entry};
+use super::cf::{items, number, string, value, Text, BLANK};
 use super::footprint;
 use crate::history::clock;
 use crate::sys::*;
@@ -182,7 +182,10 @@ fn string_start(v: Cf, out: &mut Text) -> bool {
     }
     let mut long = [0 as c_char; 512];
     unsafe {
-        if v.is_null() || CFGetTypeID(v) != CFStringGetTypeID() || !CFStringGetCString(v, long.as_mut_ptr(), 512, UTF8) {
+        if v.is_null()
+            || CFGetTypeID(v) != CFStringGetTypeID()
+            || !CFStringGetCString(v, long.as_mut_ptr(), 512, UTF8)
+        {
             return false;
         }
     }

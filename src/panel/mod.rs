@@ -195,12 +195,8 @@ fn listen_for_tab_requests() {
     unsafe {
         signal_ignore(SIGUSR1);
         let kind = &raw const _dispatch_source_type_signal;
-        let s = dispatch_source_create(
-            kind.cast(),
-            SIGUSR1 as usize,
-            0,
-            (&raw const _dispatch_main_q).cast(),
-        );
+        let s =
+            dispatch_source_create(kind.cast(), SIGUSR1 as usize, 0, (&raw const _dispatch_main_q).cast());
         dispatch_source_set_event_handler_f(s, requested);
         dispatch_resume(s);
     }
@@ -428,7 +424,15 @@ fn show_shapes(page: &Page) {
 fn draw_header(p: &mut Page) {
     let u = ui();
     let y = 13.0;
-    p.text(tab::NAMES[u.which as usize].as_ptr(), INNER / 2.0, y, 15.0, weight::SEMIBOLD, Tone::Text, Align::Center);
+    p.text(
+        tab::NAMES[u.which as usize].as_ptr(),
+        INNER / 2.0,
+        y,
+        15.0,
+        weight::SEMIBOLD,
+        Tone::Text,
+        Align::Center,
+    );
     let now = &p.record.now;
     let value = |t: f64| if t > 0.0 { fmt!(c"%.0f°", t) } else { fmt!(c"–") };
     p.text(c"CPU".as_ptr(), 4.0, y, 11.0, weight::REGULAR, Tone::Dim, Align::Left);

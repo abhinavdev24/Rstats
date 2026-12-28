@@ -94,7 +94,13 @@ impl Net {
     }
     pub fn height(&self) -> f64 {
         let addresses = if self.has_ipv6() { 3.0 } else { 2.0 };
-        DASHBOARD + SEPARATOR + CHART + SEPARATOR + GRID + 3.0 * SEPARATOR + (2.0 + 3.0 + addresses) * ROW
+        DASHBOARD
+            + SEPARATOR
+            + CHART
+            + SEPARATOR
+            + GRID
+            + 3.0 * SEPARATOR
+            + (2.0 + 3.0 + addresses) * ROW
             + if is_long(&known().addresses[1]) { SECOND_LINE } else { 0.0 }
             + PROCESSES
     }

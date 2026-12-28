@@ -32,7 +32,12 @@ fn style(kind: Kind) -> (&'static CStr, Color) {
 
 impl Cpu {
     pub fn open() -> Cpu {
-        Cpu { cores: Cores::open(), chart: Chart::new(Color::Blue, false), icons: Icons::new(), new: Top::EMPTY }
+        Cpu {
+            cores: Cores::open(),
+            chart: Chart::new(Color::Blue, false),
+            icons: Icons::new(),
+            new: Top::EMPTY,
+        }
     }
     pub fn read(&mut self) {
         self.cores.read();
@@ -44,8 +49,16 @@ impl Cpu {
     pub fn height(&self) -> f64 {
         let kinds = self.kinds().count() as f64;
         let frequency = if self.cores.mhz_of_all() > 0.0 { SEPARATOR + (1.0 + kinds) * ROW } else { 0.0 };
-        DASHBOARD + SEPARATOR + CHART + COLUMNS + SEPARATOR + (3.0 + kinds) * ROW + frequency + SEPARATOR
-            + AVERAGE + PROCESSES
+        DASHBOARD
+            + SEPARATOR
+            + CHART
+            + COLUMNS
+            + SEPARATOR
+            + (3.0 + kinds) * ROW
+            + frequency
+            + SEPARATOR
+            + AVERAGE
+            + PROCESSES
     }
 
     pub fn draw(&mut self, p: &mut Page) {
@@ -54,11 +67,15 @@ impl Cpu {
         let mhz = self.cores.mhz_of_all();
         let frequency = if mhz > 0.0 { fmt!(c"%.2f GHz", mhz / 1000.0) } else { fmt!(c"–") };
         let temperature = super::degrees(now.cpu_temp);
-        p.dashboard(system + user, &[(system, Color::Red), (user, Color::Blue)], [
-            (&temperature, c"Temperature"),
-            (&frequency, c"Frequency"),
-            (&format::uptime(cpu::uptime()), c"Uptime"),
-        ]);
+        p.dashboard(
+            system + user,
+            &[(system, Color::Red), (user, Color::Blue)],
+            [
+                (&temperature, c"Temperature"),
+                (&frequency, c"Frequency"),
+                (&format::uptime(cpu::uptime()), c"Uptime"),
+            ],
+        );
 
         p.separator(c"Usage history", None);
         self.chart.draw(p, p.y, CHART, |s| s.cpu as f64 / 10000.0);

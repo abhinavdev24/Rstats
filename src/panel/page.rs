@@ -78,6 +78,7 @@ pub struct Page<'a> {
 impl Page<'_> {
     // ---- text ----
 
+    #[allow(clippy::too_many_arguments)]
     pub fn text(&self, s: *const c_char, x: f64, y: f64, size: f64, w: f64, tone: Tone, align: Align) {
         self.canvas.text(s, x, y, font(size, w), tone.ink(), align)
     }
@@ -132,7 +133,14 @@ impl Page<'_> {
     pub fn gray_row(&mut self, label: &CStr, value: &Buf) {
         self.any_row(label, value.p(), 12.5, None, Some(Tone::Rest))
     }
-    pub fn any_row(&mut self, label: &CStr, value: *const c_char, size: f64, c: Option<Color>, gray: Option<Tone>) {
+    pub fn any_row(
+        &mut self,
+        label: &CStr,
+        value: *const c_char,
+        size: f64,
+        c: Option<Color>,
+        gray: Option<Tone>,
+    ) {
         let y = self.y + ROW / 2.0;
         let swatch = rect(3.0, y - 5.0, 10.0, 10.0);
         if let Some(c) = c {

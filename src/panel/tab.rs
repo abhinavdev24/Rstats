@@ -2,7 +2,7 @@
 //!
 //! A tab owns everything it needs. Dropping it stops its work and frees its memory.
 
-use super::page::{Page, Icons};
+use super::page::{Icons, Page};
 use super::{tab_battery, tab_cpu, tab_gpu, tab_net, tab_ram};
 use crate::read::procs::Top;
 use core::ffi::CStr;
@@ -16,6 +16,8 @@ pub const NETWORK: u32 = 3;
 pub const BATTERY: u32 = 4;
 pub static NAMES: [&CStr; COUNT] = [c"CPU", c"GPU", c"RAM", c"Network", c"Battery"];
 
+// Boxing the large ones would need an allocator, and there is only ever one tab.
+#[allow(clippy::large_enum_variant)]
 pub enum Tab {
     None,
     Cpu(tab_cpu::Cpu),

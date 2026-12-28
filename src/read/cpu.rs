@@ -205,7 +205,7 @@ impl Table {
     /// Pairs of 32-bit frequency and voltage. Frequencies are in Hz up to M3, and in kHz since.
     fn parse(data: &[u8]) -> Table {
         let mut t = Table { mhz: [0; 32], len: 0 };
-        for pair in data.chunks_exact(8).take(32) {
+        for pair in data.as_chunks::<8>().0.iter().take(32) {
             let f = u32::from_le_bytes([pair[0], pair[1], pair[2], pair[3]]);
             t.mhz[t.len] = if f > 100_000_000 { f / 1_000_000 } else { f / 1000 } as u16;
             t.len += 1;
