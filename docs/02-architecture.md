@@ -53,10 +53,26 @@ text, and the public IP. The rows avoid an empty list for up to 2 seconds when r
 ### If memory is not returned
 
 macOS frameworks may keep caches that cannot be emptied. So after step 5, the window process checks its own
-footprint. Above 10 MB, it starts a replacement on the same tab and exits once that one is
-visible. This is a safety net, and should not normally happen.
+footprint. Above 10 MB, it exits with a code that asks the menu bar process for a new window on the
+same tab. This is a safety net: in tests the window stayed below 7 MB.
 
 Closing the window always returns everything, because the process ends.
+
+## The menu bar item and its mirrors
+
+macOS shows a menu bar item through a mirror window for every space, display and look of the menu
+bar. This Mac has ten of them. Two things follow:
+
+- **AppKit updates mirrors only when the item changes width**, unless it draws the item itself. Drawing
+  only into the item's own button would leave old values on screen.
+- **AppKit gives every mirror its own bitmaps**, about 1.6 MB in total, and redraws them all each time.
+
+rstats therefore puts one shared bitmap (an IOSurface) into the button and all mirrors, in
+[`bar/mirrors.rs`](../src/bar/mirrors.rs). Each mirror gets the light or the dark version, whichever its menu bar needs.
+AppKit's own pictures are hidden, and it is stopped from making new ones.
+
+This relies on the name of a private class. If macOS renames it, AppKit's pictures stay in use.
+They would then only update when the width changes, so check this after every major macOS update.
 
 ## Shared history
 
@@ -67,12 +83,11 @@ A single 16 KB file, `~/Library/Application Support/rstats/history.bin`, mapped 
 | 180 samples of CPU %, GPU %, GPU memory, RAM %, upload, download (16 bytes each) | 2,880 bytes |
 | 90 connectivity results | 90 bytes |
 | 60 battery bars (level and state) | 120 bytes |
-| Latest reading of everything, network totals, version, counters | under 200 bytes |
+| Latest reading of everything, network totals, version, counters | under 250 bytes |
 
 - Each field has one writer. The window writes the connectivity results and the reset request. The
   menu bar process writes everything else.
-- Each writer has its own sequence counter.
-- The counter is odd while writing, which lets a reader detect and retry a half-finished read.
+- A counter is odd during a write by the menu bar process, so the window can retry a half-finished read.
 - It is one memory page and is backed by a file, so it costs almost nothing. It also keeps
   history and network totals across restarts without a database.
 - A file with another version or size is recreated. A gap longer than three intervals, such as
@@ -91,14 +106,14 @@ A single 16 KB file, `~/Library/Application Support/rstats/history.bin`, mapped 
 | ANE and FPS | never | 2 s in the GPU tab |
 | Top processes | never | only the open tab's list, [by source](03-data-sources.md#top-processes) |
 
-The 180-sample charts therefore cover 6 minutes, and a full connectivity grid covers 3 minutes of open time. Timers get a 0.5 s tolerance so macOS can group
+The 180-sample charts therefore cover 6 minutes, and a full connectivity grid covers 3 minutes of open time. Timers get a 0.3 s tolerance so macOS can group
 wakeups. Sampling pauses while the display is asleep.
 
 ## Threads
 
 Each process has only its main thread. Output from `top`, `ps`, `nettop` and `curl` arrives through a pipe
 watched by the run loop, and is parsed line by line in a fixed 4 KB buffer. A tool that takes
-longer than 5 seconds is ended, and the previous rows stay on screen.
+longer than 6 seconds is ended, and the previous rows stay on screen.
 
 ## Source layout
 
@@ -117,11 +132,15 @@ longer than 5 seconds is ended, and the previous rows stay on screen.
 | `read/smc.rs`, `temp.rs` | SMC access, sensor keys per chip | copy, extended |
 | `read/battery.rs` | battery and charger | copy, extended |
 | `read/ioreport.rs` | CPU frequency, ANE power and FPS | new |
+| `read/cf.rs` | checked access to CoreFoundation and the I/O registry | copy, extended |
 | `read/procs.rs`, `tool.rs` | process lists, running Apple's tools | new |
-| `bar/` | menu bar item, segments, child process | copy, extended |
+| `bar/mod.rs`, `icon.rs`, `child.rs` | sampling, menu bar item, child process | copy, extended |
+| `bar/mirrors.rs` | one bitmap for all mirrors of the item | new |
 | `panel/window.rs` | window, layers, position | copy |
-| `panel/tab.rs` | loading, unloading, purging, footprint check | new |
-| `panel/header.rs`, `chart.rs`, `ring.rs`, `rows.rs` | shared parts of the tabs | new |
+| `panel/mod.rs` | events, changing tabs, purging, footprint check, header | new |
+| `panel/tab.rs` | what all tabs have in common | new |
+| `panel/page.rs` | rows, rings, charts and process lists | new |
+| `panel/menu.rs`, `debug.rs` | right-click menu, test hooks | copy, extended |
 | `panel/tab_cpu.rs`, `tab_gpu.rs`, `tab_ram.rs`, `tab_net.rs`, `tab_battery.rs` | the tabs | new |
 | `panel/ribbons.rs` | animated power flow | copy |
 

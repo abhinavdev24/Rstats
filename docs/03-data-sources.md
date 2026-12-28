@@ -1,30 +1,31 @@
 # Data sources
 
-**Tested** means called on this M5 Mac as a normal user on 2026-12-28, from a small test program.
-**From source** means Stats or PowerFlow does it this way, but it was not tested separately.
+All of these were used by the finished app on an M5 Mac, as a normal user.
+[Results](07-risks-and-testing.md#checking-values) lists which values were compared with macOS's own tools.
 
 ## Totals
 
-| Value | Source | Status |
-|---|---|---|
-| CPU %, system, user, idle | `host_statistics`, `HOST_CPU_LOAD_INFO`: change in ticks | from source |
-| Load per core | `host_processor_info`: change in ticks | tested, 0.02 ms |
-| Core types | `cluster-type` of each CPU in the I/O registry | from source |
-| CPU frequency | IOReport group `CPU Stats`: time in each state × the state's frequency | tested |
-| State frequencies | `pmgr` in the I/O registry, `voltage-states1-sram` (Efficiency), `voltage-states5-sram` (Super) | tested |
-| Average load, uptime | `vm.loadavg`, `kern.boottime` | tested |
-| GPU % | `IOAccelerator` → `PerformanceStatistics` → `Device Utilization %` | tested |
-| GPU memory | same → `In use system memory` | tested |
-| ANE % | IOReport group `Energy Model`, channel `ANE`: energy ÷ time ÷ the chip's maximum | tested |
-| FPS | IOReport groups `DCP`, `DCPEXT0`…, subgroup `swap`: change in the sum of all channels | tested |
-| RAM breakdown | `host_statistics64` | from source |
-| RAM pressure | `kern.memorystatus_level`, `kern.memorystatus_vm_pressure_level` | tested |
-| Swap | `vm.swapusage` | tested |
-| Network bytes | `sysctl` `NET_RT_IFLIST2`, 64-bit counters | from source |
-| Primary interface | `SCDynamicStore`, `State:/Network/Global/IPv4` | from source |
-| Latency, jitter | ICMP echo to `1.1.1.1` over an unprivileged datagram socket | from source |
-| Public IP, country | `https://1.1.1.1/cdn-cgi/trace` through `curl` | IPv4 tested |
-| Battery, charger, load | `AppleSmartBattery` in the I/O registry | tested |
+| Value | Source |
+|---|---|
+| CPU %, system, user, idle | `host_statistics`, `HOST_CPU_LOAD_INFO`: change in ticks |
+| Load per core | `host_processor_info`: change in ticks |
+| Core types | `cluster-type` of each CPU in the I/O registry |
+| CPU frequency | IOReport group `CPU Stats`: time in each state × the state's frequency |
+| State frequencies | `pmgr` in the I/O registry, `voltage-states1-sram` (Efficiency), `voltage-states5-sram` (Super) |
+| Average load, uptime | `vm.loadavg`, `kern.boottime` |
+| GPU % | `IOAccelerator` → `PerformanceStatistics` → `Device Utilization %` |
+| GPU memory | same → `In use system memory` |
+| ANE % | IOReport group `Energy Model`, channel `ANE`: energy ÷ time ÷ the chip's maximum |
+| FPS | IOReport groups `DCP`, `DCPEXT0`…, subgroup `swap`: change in the sum of all channels |
+| RAM breakdown | `host_statistics64` |
+| RAM pressure | `kern.memorystatus_level`, `kern.memorystatus_vm_pressure_level` |
+| Swap | `vm.swapusage` |
+| Network bytes | `sysctl` `NET_RT_IFLIST2`, 64-bit counters, added up over `en0` to `en7` |
+| Interface name, physical address | `SCNetworkInterface`; `getifaddrs` returns a hidden address |
+| Primary interface | `SCDynamicStore`, `State:/Network/Global/IPv4` |
+| Latency, jitter | ICMP echo to `1.1.1.1` over an unprivileged datagram socket |
+| Public IP, country | `https://1.1.1.1/cdn-cgi/trace` through `curl` |
+| Battery, charger, load | `AppleSmartBattery` in the I/O registry |
 
 ### Formulas
 
@@ -66,6 +67,9 @@ the lists come from [`values.swift`](../../../gitclones/stats/Modules/Sensors/va
 
 Names from `top` are cut at 16 characters ("Code Helper (Ren"). rstats looks up the full name by
 process ID, which fixes the cut-off names seen in Stats.
+
+macOS refuses to start `ps` and `top` from a sandbox, and rstats uses one to
+[block the GPU driver](04-memory-and-cpu.md#kept-from-powerflow). Its rule therefore lets these two out.
 
 ### Why Apple's tools are needed
 

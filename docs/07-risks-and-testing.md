@@ -4,11 +4,11 @@
 
 | Risk | Effect | Response |
 |---|---|---|
-| Regular redraws keep the menu bar process above 9 MB | main goal missed | milestone 1 tests this before anything else |
+| macOS renames the class of the item's mirrors | menu bar shows old values, memory rises by 1.6 MB | check after every major update; see [mirrors](02-architecture.md#the-menu-bar-item-and-its-mirrors) |
 | Frameworks keep memory after leaving a tab | window grows with use | footprint check replaces the process above 10 MB |
 | Undocumented parts change: SMC keys, IOReport, `AppUsage`, allocator settings, sandbox rule | a value is missing, or memory rises | look functions up at run time; show `–` for that value and keep going |
 | `ps`, `top` or `nettop` changes its output | empty process list | find columns by header name; keep the last good list |
-| `top` uses too much CPU | over budget in two tabs | already limited to every 10 s; can go to 15 s |
+| `top` uses too much CPU | more than 1% while two of the tabs are open | already limited to every 10 s; can go to 15 s |
 | Frequency table and state count do not match on another chip | wrong CPU frequency | hide the Frequency section, as Stats does |
 | New chip without known sensor keys | no temperature | show `–`; add the keys |
 | Ping blocked by a network | shown as offline | treat as online if the interface is up and receiving data |
@@ -34,11 +34,14 @@ Only the M5 is available for testing. Support for M1 to M4 rests on the key list
 |---|---|
 | CPU | Activity Monitor, `top -l 2 -n 0` |
 | CPU frequency | Stats; `sudo powermetrics -s cpu_power -n 1` |
-| RAM | Activity Monitor, `vm_stat`, `memory_pressure` |
+| RAM | Activity Monitor, `vm_stat`, `memory_pressure`, `sysctl vm.swapusage` |
 | GPU | `ioreg -rc IOAccelerator -d1 -w0` |
 | Network speed | `netstat -ib` before and after a large download |
 | Battery | `ioreg -rn AppleSmartBattery -w0`, `pmset -g batt` |
 | Temperatures, ANE, FPS | Stats, running side by side |
+
+Checked on 2026-12-28: CPU, compressed memory, swap, memory pressure, GPU, network totals and battery status
+agreed. Temperatures, frequency, ANE, FPS and the process lists look plausible but were not compared.
 
 ## Test hooks
 
@@ -46,10 +49,25 @@ Debug builds only, following PowerFlow:
 
 | Variable | Effect |
 |---|---|
-| `RS_DEMO` | made-up data, including each battery state |
-| `RS_SWITCH=50` | changes tab 50 times and prints the footprint after each purge |
+| `RS_DEMO=c`, `a`, `p`, `d` or `m` | made-up charging, assisting, on adapter, on battery or measuring |
 | `RS_STAY=1` | window stays open when clicking elsewhere |
-| `RS_PNG=file.png` | saves a picture of the window, then exits |
+| `RS_LOOK=dark` or `light` | ignores the system's appearance |
+| `RS_PNG=file.png` | saves a picture of the window after 5 seconds, then exits |
+| `RS_BAR_PNG=file.png` | saves a picture of the menu bar item |
+| `RS_SWITCH=50` | changes tab 50 times and prints the footprint after each purge |
+| `RS_CLICK=1` | acts out a click on the menu bar item every 4 seconds |
+| `RS_ROOM=800` | acts as if the screen were this high |
+| `RS_LIMIT=1` | footprint in MB above which a new window takes over |
+| `RS_PURGE=8` | redraws between purges in the menu bar process |
+| `RS_AWAKE=1` | keeps sampling while the display is off |
+| `RS_HISTORY=test.bin` | uses another history file |
+
+```bash
+./bundle.sh --debug && open --env RS_AWAKE=1 rstats.app
+RS_DEMO=c RS_STAY=1 RS_PNG=charging.png target/debug/rstats --panel 4 1100 1080 120 24
+```
+
+The number after `--panel` is the tab, from 0 (CPU) to 4 (Battery), followed by the icon's position.
 
 ## Checks by hand
 

@@ -22,7 +22,7 @@ RAM      GPU
 
 - Each temperature sits to the right of the usage it belongs to.
 - Clicking a line opens its tab. Clicking the battery opens Battery.
-- Clicking again closes the window. Right-click shows a menu with **Quit**.
+- Clicking again closes the window. Right-click shows a menu with **Start at Login** and **Quit**.
 - Text is 10 pt, with 4 pt of space on each side of a segment. There are no dots, arrows or labels.
 - A segment is only as wide as its text. It widens at once when the text gets longer, and narrows after
   10 seconds of shorter text, so its neighbours do not jump around.
@@ -55,6 +55,8 @@ Speeds of 100 to 499 do not fit in two digits, so they stay at 99 until they rou
 │ ...                              │  content of the tab
 └──────────────────────────────────┘
 ```
+
+On a small screen the process list gets shorter, so that the window always fits.
 
 The header replaces the Activity Monitor and settings buttons that Stats has there. Both
 temperatures are averages over all core sensors, refreshed every 2 seconds.
@@ -106,7 +108,7 @@ Performance cores (indigo) appear only on chips that have them.
 | Connectivity history | 30 × 3 grid: green online, red offline, gray for time the tab was closed |
 | Details | total upload and download, with a reset button |
 | Interface | interface, status, physical address |
-| Address | local IP, public IPv4 and IPv6 with flag, with a refresh button |
+| Address | local IP, public IPv4 and IPv6 with country code, with a refresh button |
 | Top processes | 8 rows: icon, name, download, upload |
 
 - Totals start at zero. The totals in Stats are not imported.
