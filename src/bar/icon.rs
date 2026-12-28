@@ -1,11 +1,12 @@
-//! The menu bar image: three two-line columns and a battery.
+//! The menu bar image: three two-line columns, a battery and a coffee cup.
 //!
 //! ```text
-//! 10K4M   C40%  31°   [78]
-//! R49%    G20%  32°
+//! 10K4M   C40%  31°   [78]  cup
+//! R49%    G20%  32°         9m
 //! ```
 
 use super::Reading;
+use crate::caffeine;
 use crate::draw::surface::Surface;
 use crate::draw::{icons, weight, Align, Canvas, Ink, Line};
 use crate::format::{round, short_speed};
@@ -25,6 +26,9 @@ const FONT: f64 = 10.0;
 const BODY_HEIGHT: f64 = 14.0;
 const BOLT_WIDTH: f64 = 8.0;
 const COLUMNS: usize = 3;
+/// Width of the coffee cup, and of the time below it unless that is wider.
+const CUP: f64 = 15.0;
+const CUP_FONT: f64 = 8.5;
 
 /// The texts on screen, as one comparable value: nothing is redrawn while it stays the same.
 #[derive(Clone, Copy, PartialEq)]
@@ -39,6 +43,9 @@ struct Shown {
     percent: i32,
     charging: bool,
     external: bool,
+    caffeine: bool,
+    /// Whole minutes that caffeinate has left, or 0 if it has no end.
+    minutes: i64,
 }
 
 struct State {
@@ -48,11 +55,13 @@ struct State {
     /// Redraws left before a column may shrink again.
     hold: [u8; COLUMNS],
     battery: f64,
+    /// Width of the cup's column, without padding.
+    cup: f64,
     /// Goes up with every visible change.
     version: u32,
 }
 static mut STATE: State =
-    State { shown: None, widths: [0.0; COLUMNS], hold: [0; COLUMNS], battery: 0.0, version: 0 };
+    State { shown: None, widths: [0.0; COLUMNS], hold: [0; COLUMNS], battery: 0.0, cup: CUP, version: 0 };
 
 fn state() -> &'static mut State {
     unsafe { &mut *addr_of_mut!(STATE) }
@@ -66,6 +75,7 @@ pub enum Part {
     Cpu,
     Gpu,
     Battery,
+    Cup,
 }
 
 fn percent(v: f64) -> i64 {
@@ -85,6 +95,8 @@ pub fn update(r: &Reading) -> bool {
         percent: r.percent.clamp(0, 100),
         charging: r.charging,
         external: r.external,
+        caffeine: r.caffeine.0,
+        minutes: r.caffeine.1.map_or(0, |s| (s + 59) / 60),
     };
     let s = state();
     if s.shown == Some(new) {
@@ -107,6 +119,7 @@ pub fn update(r: &Reading) -> bool {
         }
     }
     s.battery = battery_label(&new).width + 8.0 + if new.charging { BOLT_WIDTH } else { 0.0 };
+    s.cup = time_left(&new, WHITE).map_or(CUP, |t| t.width.max(CUP));
 
     true
 }
@@ -115,11 +128,12 @@ pub fn update(r: &Reading) -> bool {
 pub fn spoken() -> Buf {
     let Some(s) = state().shown else { return fmt!(c"Rstats") };
     fmt!(
-        c"CPU %d%%, GPU %d%%, memory %d%%, battery %d%%",
+        c"CPU %d%%, GPU %d%%, memory %d%%, battery %d%%%s",
         s.cpu as i32,
         s.gpu as i32,
         s.ram as i32,
-        s.percent
+        s.percent,
+        if s.caffeine { c", caffeinate on" } else { c"" }.as_ptr()
     )
 }
 
@@ -166,13 +180,22 @@ pub fn part_at(x: f64, y: f64) -> Part {
             };
         }
     }
-    Part::Battery
+    if x < cup_left() {
+        Part::Battery
+    } else {
+        Part::Cup
+    }
+}
+
+/// Left edge of the cup's column.
+pub fn cup_left() -> f64 {
+    let s = state();
+    columns_width(s) + PAD + s.battery + 3.0 + 1.0
 }
 
 /// Width of the whole icon, in whole points so that the text stays sharp.
 pub fn width() -> f64 {
-    let s = state();
-    (columns_width(s) + PAD + s.battery + 3.0 + 0.99) as i32 as f64
+    (cup_left() + PAD + state().cup + 1.0 + 0.99) as i32 as f64
 }
 
 fn font(size: f64, weight: f64) -> Id {
@@ -198,6 +221,12 @@ fn text(s: &Shown, column: usize, line: usize, ink: Ink) -> Line {
         (_, _) => degrees(s.gpu_temp),
     };
     Line::new(t.p(), font(FONT, weight::MEDIUM), ink)
+}
+
+/// The time below the cup, if caffeinate is on and has an end.
+fn time_left(s: &Shown, ink: Ink) -> Option<Line> {
+    let text = caffeine::short(s.minutes * 60);
+    (s.minutes > 0).then(|| Line::new(text.p(), font(CUP_FONT, weight::SEMIBOLD), ink))
 }
 
 fn battery_label(s: &Shown) -> Line {
@@ -231,6 +260,16 @@ fn paint(c: &Canvas, ink: Ink) {
         let middle = body.x + 4.0 + label.width + BOLT_WIDTH / 2.0;
         c.icon(&icons::BOLT, 9.5, middle, HEIGHT / 2.0, WHITE);
     }
+
+    let middle = cup_left() + PAD + s.cup / 2.0;
+    let cup: &[_] = if shown.caffeine { &icons::CUP_FULL } else { &icons::CUP_EMPTY };
+    match time_left(&shown, ink) {
+        Some(time) => {
+            c.icon(cup, 12.5, middle, 6.5, ink);
+            c.line(&time, middle, 17.0, Align::Center);
+        }
+        None => c.icon(cup, CUP, middle, HEIGHT / 2.0 - 1.0, ink),
+    }
 }
 
 #[cfg(test)]
@@ -240,6 +279,7 @@ mod tests {
     fn clicks_find_their_part() {
         let s = state();
         s.widths = [30.0, 25.0, 15.0]; // columns end at 38, 71 and 94
+        s.battery = 20.0; // ends at 118, and its terminal at 121
         for (x, y, want) in [
             (5.0, 3.0, Part::Network),
             (5.0, 15.0, Part::Ram),
@@ -248,6 +288,8 @@ mod tests {
             (75.0, 3.0, Part::Cpu),
             (93.0, 20.0, Part::Gpu),
             (95.0, 3.0, Part::Battery),
+            (121.0, 3.0, Part::Battery),
+            (123.0, 20.0, Part::Cup),
         ] {
             assert_eq!(part_at(x, y), want, "at {x}, {y}");
         }

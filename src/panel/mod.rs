@@ -3,12 +3,14 @@
 //! Only the tab on screen is loaded. This file holds the window's state, starts it, switches
 //! between tabs and redraws the page. The rest is split by job:
 //!
-//! - `window`: the window and its layers, `menu`: the right-click menu
+//! - `window`: the window and its layers, `menu`: the right-click menu,
+//!   `caffeine_menu`: the coffee cup's menu
 //! - `input`: clicks and the pointer
 //! - `header`, `page`, `charts`, `processes`, `ribbons`: the parts that tabs are drawn from
 //! - `tab`: what the tabs have in common, `tab_*`: one file per tab
 //! - `debug`: test hooks, absent from release builds
 
+mod caffeine_menu;
 mod charts;
 mod debug;
 mod header;
@@ -48,6 +50,11 @@ const TRIM_DELAY: f64 = 0.7;
 const LIMIT: f64 = 10.0 * 1048576.0;
 /// Exit code that asks the menu bar process for a new window on the same tab.
 pub const REOPEN: i32 = 75;
+/// Exit code that tells the menu bar process about a new caffeinate session.
+pub const CAFFEINE_CHANGED: i32 = 76;
+/// The menus, as numbered in this process's arguments.
+pub const MAIN_MENU: u32 = 0;
+pub const CAFFEINE_MENU: u32 = 1;
 
 struct Ui {
     /// The menu bar icon's position on screen.
@@ -111,9 +118,15 @@ fn ui() -> &'static mut Ui {
 
 // ---- starting up ----
 
-/// Shows the right-click menu, then returns.
-pub fn run_menu(icon: Rect) {
-    menu::show(icon);
+/// Shows a menu, then returns.
+pub fn run_menu(which: u32, icon: Rect) {
+    if which != CAFFEINE_MENU {
+        return menu::show(icon);
+    }
+    history::open();
+    if caffeine_menu::show(icon) {
+        exit(CAFFEINE_CHANGED);
+    }
 }
 
 /// Shows the window and handles events until it closes.

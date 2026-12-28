@@ -9,6 +9,7 @@
 #![allow(clippy::macro_metavars_in_unsafe)]
 
 mod bar;
+mod caffeine;
 mod draw;
 mod flow;
 mod format;
@@ -51,7 +52,7 @@ extern "C" fn main(argc: c_int, argv: *const *const c_char) -> c_int {
             let f = |i| atof(*argv.add(i));
             let icon = rect(f(3), f(4), f(5), f(6));
             if menu {
-                panel::run_menu(icon)
+                panel::run_menu(f(2) as u32, icon)
             } else {
                 panel::run_window(app, f(2) as u32, icon)
             }

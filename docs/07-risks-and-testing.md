@@ -57,6 +57,9 @@ Debug builds only, following PowerFlow:
 | `RS_PRIVATE=1` | shows example addresses, for screenshots |
 | `RS_BAR_PNG=file.png` | saves a picture of the menu bar item |
 | `RS_SWITCH=50` | changes tab 50 times and prints the footprint after each purge |
+| `RS_CAFFEINE=10` | starts a caffeinate session of this many minutes, or without an end for 0 |
+| `RS_CUP=1` | opens the caffeinate menu after 2 seconds |
+| `RS_KEYS=3` | in that menu, presses the down arrow this many times and then return |
 | `RS_CLICK=1` | acts out a click on the menu bar item every 4 seconds |
 | `RS_POINT=name` | after 3 seconds, points at the cross of the process with this name |
 | `RS_KILL=1` | with `RS_POINT`: also clicks the cross, which really ends the process |

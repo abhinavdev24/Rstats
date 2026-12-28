@@ -106,6 +106,18 @@ extern "C" {
         o: *mut c_void,
         ol: *mut usize,
     ) -> c_int;
+    /// Type, name, details, readable reason, path to translations, seconds, action, and the new ID.
+    pub fn IOPMAssertionCreateWithDescription(
+        kind: Cf,
+        name: Cf,
+        details: Cf,
+        reason: Cf,
+        translations: Cf,
+        seconds: f64,
+        action: Cf,
+        id: *mut u32,
+    ) -> c_int;
+    pub fn IOPMAssertionRelease(id: u32) -> c_int;
     pub fn IOPSNotificationCreateRunLoopSource(cb: extern "C" fn(*mut c_void), ctx: *mut c_void) -> Cf;
 }
 
@@ -171,6 +183,8 @@ extern "C" {}
 
 #[link(name = "AppKit", kind = "framework")]
 extern "C" {
+    pub static NSFontAttributeName: Id;
+    pub static NSForegroundColorAttributeName: Id;
     pub static NSWorkspaceApplicationKey: Id;
     pub static NSWorkspaceScreensDidSleepNotification: Id;
     pub static NSWorkspaceScreensDidWakeNotification: Id;

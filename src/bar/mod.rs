@@ -1,6 +1,7 @@
 //! The long-lived process: samples totals every 2 seconds, shows them in the menu bar and keeps
 //! their history for the window. Nothing else is ever loaded here.
 
+mod awake;
 mod child;
 mod debug;
 mod icon;
@@ -35,6 +36,8 @@ pub struct Reading {
     pub percent: i32,
     pub charging: bool,
     pub external: bool,
+    /// Whether caffeinate is on, and the seconds it has left if it ends.
+    pub caffeine: (bool, Option<i64>),
 }
 
 struct Bar {
@@ -83,7 +86,8 @@ pub fn run(app: Id) {
     b.temperatures = temp::Temperatures::open(crate::read::chip_generation());
     b.battery = battery::Battery::open();
 
-    child::watch(reopen);
+    awake::reset();
+    child::watch(requested);
     mirrors::replace_pictures();
     let target = make_item();
     battery::on_change(power_changed);
@@ -164,7 +168,7 @@ extern "C" fn clicked(_: Id, _: Sel, _: Id) {
     let event = msg![shared(c"NSApplication", c"sharedApplication"), c"currentEvent"; Id];
     if !event.is_null() && msg![event, c"type"; u64] == RIGHT_UP {
         child::close();
-        child::open(c"--menu", 0, area);
+        child::open(c"--menu", panel::MAIN_MENU, area);
         return;
     }
     let at = msg![cls(c"NSEvent"), c"mouseLocation"; Point];
@@ -176,18 +180,38 @@ extern "C" fn clicked(_: Id, _: Sel, _: Id) {
         icon::Part::Cpu => panel::CPU,
         icon::Part::Gpu => panel::GPU,
         icon::Part::Battery => panel::BATTERY,
+        icon::Part::Cup => {
+            // Clicking the cup again only closes its menu.
+            if !child::menu_just_closed() {
+                child::close();
+                let left = area.x + (area.w - icon::width()) / 2.0 + icon::cup_left();
+                child::open(c"--menu", panel::CAFFEINE_MENU, rect(left, area.y, area.w, area.h));
+            }
+            return;
+        }
     };
     choose(tab, area);
 }
 
 fn choose(tab: u32, area: Rect) {
     if !child::is_open() {
+        child::close(); // it may be asking for a time
         child::open(c"--panel", tab, area);
     } else if history::open_tab() == tab {
         child::close();
     } else {
         history::want_tab(tab);
         child::change_tab();
+    }
+}
+
+/// Does what a window or menu asked for when it ended.
+fn requested(code: i32) {
+    if code == panel::CAFFEINE_CHANGED {
+        awake::apply();
+        show(history::record());
+    } else {
+        reopen();
     }
 }
 
@@ -290,6 +314,7 @@ fn show(r: &Record) {
         percent: n.battery.percent,
         charging: n.battery.charging,
         external: n.battery.external,
+        caffeine: awake::status(),
     };
     let b = bar();
     let pool = unsafe { objc_autoreleasePoolPush() };

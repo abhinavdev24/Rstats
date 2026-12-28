@@ -23,6 +23,7 @@ RAM      GPU
 - Each temperature sits to the right of the usage it belongs to.
 - Clicking a line opens its tab. Clicking the battery opens Battery.
 - Clicking again closes the window. Right-click shows a menu with **Start at Login** and **Quit**.
+- Clicking the coffee cup opens the [caffeinate](#caffeinate) menu.
 - Text is 10 pt, with 4 pt of space on each side of a segment. There are no dots, arrows or labels.
 - A segment is only as wide as its text. It widens at once when the text gets longer, and narrows after
   10 seconds of shorter text, so its neighbours do not jump around.
@@ -139,3 +140,23 @@ Performance cores (indigo) appear only on chips that have them.
 
 Disk, fan, clock and Bluetooth modules; the Wi-Fi name; the settings window; widget styles; notifications;
 desktop widgets; remote monitoring; updates; translations; Intel Macs.
+
+## Caffeinate
+
+The coffee cup at the right end of the menu bar item keeps the Mac awake, like Raycast's Coffee.
+
+| Cup | Meaning |
+|---|---|
+| Outline | off |
+| Full and steaming | on, without an end |
+| Full, with a time below | on, with this much left: `10m`, or `1:59` from an hour on |
+
+The menu, from top to bottom:
+
+- **External caffeination:** how many `caffeinate` commands are running. Hidden if there are none.
+- **Options for Future Sessions:** **Keep Display On** (on by default) and **Keep Disks Awake**. A running session keeps its own.
+- **Indefinitely**, or **10 Minutes** to **12 Hours**. The current one is checked and counts down.
+- **Until…** asks for a time of day.
+- **Stop Caffeinate**, while a session is on.
+
+A session ends when Rstats quits. It does not stop the Mac from sleeping when the lid is closed.

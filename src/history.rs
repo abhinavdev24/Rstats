@@ -4,10 +4,11 @@
 //! counter that is odd during a write lets the window notice and retry a half-finished read.
 //! Because the file backs the memory, it survives restarts and does not count as used RAM.
 
+use crate::caffeine::Session;
 use crate::read::battery::Status;
 use crate::sys::*;
 use core::ptr::{addr_of, addr_of_mut};
-use core::sync::atomic::{fence, AtomicU32, Ordering::SeqCst};
+use core::sync::atomic::{fence, AtomicI64, AtomicU32, Ordering::SeqCst};
 
 pub const SAMPLES: usize = 180;
 pub const BARS: usize = 60;
@@ -165,6 +166,13 @@ struct File {
     resets: AtomicU32,
     checks_head: u32,
     checks: [u8; CHECKS],
+
+    // Written by the coffee cup's menu. The menu bar process clears the session when it is over.
+    /// See `Session::pack`.
+    caffeine: AtomicU32,
+    caffeine_end: AtomicI64,
+    /// See `CaffeineOptions`.
+    caffeine_options: AtomicU32,
 }
 const _: () = assert!(core::mem::size_of::<File>() <= FILE_SIZE);
 
@@ -296,6 +304,32 @@ pub fn add_check(result: u8) {
 pub fn check(i: usize) -> u8 {
     let f = file();
     f.checks[(f.checks_head as usize + i) % CHECKS]
+}
+
+// ---- caffeinate, for both processes ----
+
+pub fn caffeine() -> Session {
+    Session::unpack((file().caffeine.load(SeqCst), file().caffeine_end.load(SeqCst)))
+}
+pub fn set_caffeine(s: Session) {
+    let (choice, end) = s.pack();
+    file().caffeine_end.store(end, SeqCst);
+    file().caffeine.store(choice, SeqCst);
+}
+
+/// What a session keeps awake besides the Mac itself. All false is the default.
+#[derive(Clone, Copy, PartialEq, Debug, Default)]
+pub struct CaffeineOptions {
+    pub display_may_sleep: bool,
+    pub disks_stay_awake: bool,
+}
+pub fn caffeine_options() -> CaffeineOptions {
+    let bits = file().caffeine_options.load(SeqCst);
+    CaffeineOptions { display_may_sleep: bits & 1 != 0, disks_stay_awake: bits & 2 != 0 }
+}
+pub fn set_caffeine_options(o: CaffeineOptions) {
+    let bits = o.display_may_sleep as u32 | (o.disks_stay_awake as u32) << 1;
+    file().caffeine_options.store(bits, SeqCst);
 }
 
 /// Seconds since some fixed point, including time asleep.

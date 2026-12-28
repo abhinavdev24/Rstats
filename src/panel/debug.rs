@@ -19,6 +19,8 @@ mod hooks {
         None
     }
     pub fn opened() {}
+    pub fn menu_opened() {}
+    pub fn dialog_opened() {}
     pub fn hide_addresses(_: &mut Text, _: &mut Text, _: &mut [Public; 2]) {}
     pub fn trimmed(_: f64) {}
     pub fn demo(s: Snapshot) -> Snapshot {
@@ -94,18 +96,55 @@ mod hooks {
             msg![u.view, c"mouseDown:", event(1) => Id; ()];
         }
     }
+    /// RS_KEYS=n: in the coffee cup's menu, press the down arrow n times and then return. A dialog
+    /// that this opens gets another return.
+    /// With RS_PNG: save a picture instead, of the dialog if RS_KEYS is set and of the menu if not.
+    pub fn menu_opened() {
+        match number(c"RS_KEYS") {
+            Some(downs) => {
+                (0..downs as i32).for_each(|_| press(125, c"\u{F701}"));
+                press(36, c"\r");
+            }
+            None => save_front_soon(),
+        }
+    }
+    pub fn dialog_opened() {
+        if !env(c"RS_PNG").is_null() {
+            save_front_soon();
+        } else if number(c"RS_KEYS").is_some() {
+            press(36, c"\r");
+        }
+    }
+    fn press(code: u16, text: &CStr) {
+        let (app, text) = (shared(c"NSApplication", c"sharedApplication"), ns(text.as_ptr()));
+        const DOWN_AND_UP: [usize; 2] = [10, 11];
+        for kind in DOWN_AND_UP {
+            let event = msg![cls(c"NSEvent"),
+                c"keyEventWithType:location:modifierFlags:timestamp:windowNumber:context:characters:charactersIgnoringModifiers:isARepeat:keyCode:",
+                kind => usize, Point { x: 0.0, y: 0.0 } => Point, 0 => usize, 0.0 => f64, 0 => isize, NIL => Id,
+                text => Id, text => Id, false => bool, code => u16; Id];
+            msg![app, c"postEvent:atStart:", event => Id, false => bool; ()];
+        }
+    }
+    fn save_front_soon() {
+        if !env(c"RS_PNG").is_null() {
+            let modes = array(&[ns(c"kCFRunLoopCommonModes".as_ptr())]);
+            msg![debugger(), c"performSelector:withObject:afterDelay:inModes:",
+                sel(c"front:") => Sel, NIL => Id, 1.5 => f64, modes => Id; ()];
+        }
+    }
     /// RS_FRAMES=n: with RS_PNG, save n pictures spread over one round of the animation instead.
     extern "C" fn save(_: Id, _: Sel, _: Id) {
         static mut FRAME: i32 = 0;
         let Some(frames) = number(c"RS_FRAMES") else {
-            save_as(env(c"RS_PNG"));
+            save_as(window(), env(c"RS_PNG"));
             exit(0)
         };
         unsafe {
             if FRAME == 0 {
                 repeat(debugger(), c"save:", crate::panel::ribbons::ROUND / frames);
             } else {
-                save_as(fmt!(c"%s.%02d.png", env(c"RS_PNG"), FRAME).p());
+                save_as(window(), fmt!(c"%s.%02d.png", env(c"RS_PNG"), FRAME).p());
             }
             FRAME += 1;
             if FRAME as f64 > frames {
@@ -118,14 +157,29 @@ mod hooks {
         static mut DEBUGGER: Id = NIL;
         unsafe {
             if DEBUGGER.is_null() {
-                make_class(c"RSDebug", c"NSObject", &[(c"save:", save as *const c_void, c"v@:@")]);
+                make_class(
+                    c"RSDebug",
+                    c"NSObject",
+                    &[
+                        (c"save:", save as *const c_void, c"v@:@"),
+                        (c"front:", save_front as *const c_void, c"v@:@"),
+                    ],
+                );
                 DEBUGGER = new(c"RSDebug");
             }
             DEBUGGER
         }
     }
-    fn save_as(file: *const c_char) {
-        let n = msg![ui().window, c"windowNumber"; isize];
+    fn window() -> isize {
+        msg![ui().window, c"windowNumber"; isize]
+    }
+    extern "C" fn save_front(_: Id, _: Sel, _: Id) {
+        // Front to back, so the menu or dialog comes first.
+        let numbers = msg![cls(c"NSWindow"), c"windowNumbersWithOptions:", 0 => usize; Id];
+        save_as(msg![msg![numbers, c"firstObject"; Id], c"integerValue"; isize], env(c"RS_PNG"));
+        exit(0)
+    }
+    fn save_as(n: isize, file: *const c_char) {
         let all = rect(f64::INFINITY, f64::INFINITY, 0.0, 0.0);
         let image = unsafe { CGWindowListCreateImage(all, 8, n as u32, 0) };
         if !image.is_null() {

@@ -1,7 +1,46 @@
-//! The right-click menu: start at login, and quit.
+//! What both menus are made with, and the right-click menu: start at login, and quit.
 
 use crate::{msg, sys::*};
-use core::ffi::{c_char, c_void};
+use core::ffi::{c_void, CStr};
+
+/// A menu whose items send their actions to one object.
+pub struct Menu {
+    menu: Id,
+    pub target: Id,
+}
+impl Menu {
+    /// `class` is a new class, with a method for each action.
+    pub fn new(class: &CStr, actions: &[Method]) -> Menu {
+        make_class(class, c"NSObject", actions);
+        Menu { menu: new(c"NSMenu"), target: new(class) }
+    }
+    pub fn add(&self, title: &CStr, action: &CStr, key: &CStr) -> Id {
+        let item = self.item(title, sel(action), key);
+        msg![item, c"setTarget:", self.target => Id; ()];
+        item
+    }
+    /// A gray line that cannot be clicked.
+    pub fn note(&self, title: &CStr) -> Id {
+        self.item(title, core::ptr::null(), c"")
+    }
+    pub fn submenu(&self, title: &CStr) -> Menu {
+        let menu = new(c"NSMenu");
+        msg![self.note(title), c"setSubmenu:", menu => Id; ()];
+        Menu { menu, target: self.target }
+    }
+    pub fn separator(&self) {
+        msg![self.menu, c"addItem:", shared(c"NSMenuItem", c"separatorItem") => Id; ()];
+    }
+    fn item(&self, title: &CStr, action: Sel, key: &CStr) -> Id {
+        msg![self.menu, c"addItemWithTitle:action:keyEquivalent:",
+            ns(title.as_ptr()) => Id, action => Sel, ns(key.as_ptr()) => Id; Id]
+    }
+    /// Shows the menu below `icon` and returns when it is dismissed.
+    pub fn show(&self, icon: Rect) {
+        msg![self.menu, c"popUpMenuPositioningItem:atLocation:inView:", NIL => Id,
+            Point { x: icon.x, y: icon.y - 5.0 } => Point, NIL => Id; bool];
+    }
+}
 
 /// `SMAppServiceStatusEnabled`
 const ENABLED: isize = 1;
@@ -15,27 +54,18 @@ fn login_item() -> Id {
     shared(c"SMAppService", c"mainAppService")
 }
 
-/// Shows the menu below the icon and returns when it is dismissed.
+/// Shows the right-click menu below the icon and returns when it is dismissed.
 pub fn show(icon: Rect) {
-    make_class(
+    let menu = Menu::new(
         c"RSMenu",
-        c"NSObject",
         &[(c"login:", toggle_login as *const c_void, c"v@:@"), (c"quit:", quit as *const c_void, c"v@:@")],
     );
-    let (menu, target) = (new(c"NSMenu"), new(c"RSMenu"));
-    let add = |title: *const c_char, action, key: *const c_char| {
-        let item = msg![menu, c"addItemWithTitle:action:keyEquivalent:",
-            ns(title) => Id, sel(action) => Sel, ns(key) => Id; Id];
-        msg![item, c"setTarget:", target => Id; ()];
-        item
-    };
-    let login = add(c"Start at Login".as_ptr(), c"login:", c"".as_ptr());
+    let login = menu.add(c"Start at Login", c"login:", c"");
     let on = msg![login_item(), c"status"; isize] == ENABLED;
     msg![login, c"setState:", on as isize => isize; ()];
-    msg![menu, c"addItem:", shared(c"NSMenuItem", c"separatorItem") => Id; ()];
-    add(c"Quit Rstats".as_ptr(), c"quit:", c"q".as_ptr());
-    msg![menu, c"popUpMenuPositioningItem:atLocation:inView:", NIL => Id,
-        Point { x: icon.x, y: icon.y - 5.0 } => Point, NIL => Id; bool];
+    menu.separator();
+    menu.add(c"Quit Rstats", c"quit:", c"q");
+    menu.show(icon);
 }
 
 extern "C" fn toggle_login(_: Id, _: Sel, _: Id) {

@@ -48,6 +48,38 @@ pub static PLUG: [Op; 14] = [
 pub static BATTERY: [Op; 6] = [SHELL, Stroke(1.1), Box(2.3, 6.0, 9.7, 4.0, 0.9), Fill, TIP, Fill];
 pub static LAPTOP: [Op; 5] =
     [Box(2.6, 3.0, 10.8, 7.6, 1.3), Stroke(1.1), M(0.9, 12.5), L(15.1, 12.5), Stroke(1.4)];
+/// The body of a coffee cup and its handle, in the lower part of the box.
+const CUP: [Op; 7] = [
+    M(2.0, 6.0),
+    L(11.6, 6.0),
+    L(11.6, 10.6),
+    Q(11.6, 14.4, 7.8, 14.4),
+    L(5.8, 14.4),
+    Q(2.0, 14.4, 2.0, 10.6),
+    L(2.0, 5.6),
+];
+const HANDLE: Op = Arc(11.8, 9.0, 2.3, -1.4, 1.4);
+/// Caffeinate is off.
+pub static CUP_EMPTY: [Op; 10] =
+    [CUP[0], CUP[1], CUP[2], CUP[3], CUP[4], CUP[5], CUP[6], Stroke(1.3), HANDLE, Stroke(1.3)];
+/// Caffeinate is on: full and steaming.
+pub static CUP_FULL: [Op; 15] = [
+    CUP[0],
+    CUP[1],
+    CUP[2],
+    CUP[3],
+    CUP[4],
+    CUP[5],
+    CUP[6],
+    Fill,
+    HANDLE,
+    Stroke(1.5),
+    M(4.9, 1.2),
+    L(4.9, 3.6),
+    M(8.7, 1.2),
+    L(8.7, 3.6),
+    Stroke(1.4),
+];
 /// Force quit.
 pub static CROSS: [Op; 5] = [M(3.5, 3.5), L(12.5, 12.5), M(12.5, 3.5), L(3.5, 12.5), Stroke(2.0)];
 /// Opens Activity Monitor.

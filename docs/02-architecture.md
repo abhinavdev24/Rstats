@@ -10,7 +10,7 @@ Rstats                              menu bar process: always running
  │    ├─ ps       CPU tab, every 2 s
  │    ├─ nettop   Network tab, every 2 s
  │    └─ curl     Network tab, once per opening and on refresh
- └─ Rstats --menu X Y W H           the right-click menu: only while open
+ └─ Rstats --menu MENU X Y W H      the right-click or caffeinate menu: only while open
 ```
 
 This is PowerFlow's design, plus two things it did not need: a sampling timer and shared history.
@@ -85,7 +85,7 @@ A single 16 KB file, `~/Library/Application Support/rstats/history.bin`, mapped 
 | 60 battery bars (level and state) | 120 bytes |
 | Latest reading of everything, network totals, version, counters | under 250 bytes |
 
-- Each field has one writer. The window writes the connectivity results and the reset request. The
+- Each field has one writer, except the caffeinate session: its menu sets it and the menu bar process clears it. The window writes the connectivity results and the reset request. The
   menu bar process writes everything else.
 - A counter is odd during a write by the menu bar process, so the window can retry a half-finished read.
 - It is one memory page and is backed by a file, so it costs almost nothing. It also keeps
@@ -93,6 +93,15 @@ A single 16 KB file, `~/Library/Application Support/rstats/history.bin`, mapped 
 - A file with another version or size is recreated. A gap longer than three intervals, such as
   sleep, is stored as a gap and not drawn as a line.
 - **Reset** in the Network tab increments the request counter. The menu bar process then clears the totals.
+
+## Caffeinate
+
+1. The menu process stores the choice in the shared file, then ends with an exit code that means "changed".
+2. The menu bar process asks macOS to stay awake through `IOPMAssertionCreateWithDescription`, with the time limit.
+3. Every 2 seconds it updates the time in the menu bar, and clears a session that is over.
+
+The time limit is part of the request, so macOS ends it on time even while sampling is paused. It also drops every request of
+a process that ends, so a crash cannot keep the Mac awake.
 
 ## Timing
 
@@ -126,6 +135,7 @@ longer than 6 seconds is ended, and the previous rows stay on screen.
 | `sys/` | bindings, Objective-C helpers, formatting | copy, extended |
 | `draw/` | shapes, text and icons on a bitmap | copy, plus light mode and new icons |
 | `flow.rs` | power flow logic and geometry | exact copy |
+| `caffeine.rs` | caffeinate sessions, and time left as text | new |
 | `history.rs` | shared history file | new |
 | `format.rs` | bytes, speeds, times | new |
 | `read/cpu.rs`, `gpu.rs`, `ram.rs`, `net.rs`, `ping.rs` | system totals | new |
@@ -135,6 +145,7 @@ longer than 6 seconds is ended, and the previous rows stay on screen.
 | `read/cf.rs` | checked access to CoreFoundation and the I/O registry | copy, extended |
 | `read/procs.rs`, `tool.rs` | process lists, running Apple's tools | new |
 | `bar/mod.rs`, `icon.rs`, `child.rs` | sampling, menu bar item, child process | copy, extended |
+| `bar/awake.rs` | keeps the Mac awake | new |
 | `bar/mirrors.rs` | one bitmap for all mirrors of the item | new |
 | `bar/debug.rs` | test hooks | new |
 | `panel/window.rs` | window, layers, position | copy |
@@ -145,6 +156,7 @@ longer than 6 seconds is ended, and the previous rows stay on screen.
 | `panel/page.rs` | section titles, rows and rings | new |
 | `panel/charts.rs` | area charts | new |
 | `panel/processes.rs` | process lists, app icons, force quit cross | new |
+| `panel/caffeine_menu.rs` | the coffee cup's menu | new |
 | `panel/menu.rs`, `debug.rs` | right-click menu, test hooks | copy, extended |
 | `panel/tab_cpu.rs`, `tab_gpu.rs`, `tab_ram.rs`, `tab_net.rs`, `tab_battery.rs` | the tabs | new |
 | `panel/ribbons.rs` | charge bar and animated power flow | copy, plus light mode |

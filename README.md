@@ -34,7 +34,8 @@ With the window closed, Rstats uses 6.5 to 8.8 MB, depending on what macOS is do
 
 <img src="docs/images/menu-bar.png" height="60" alt="The menu bar item">
 
-Upload and download over RAM, CPU over GPU, their temperatures, and the battery. Click a value to open its tab.
+Upload and download over RAM, CPU over GPU, their temperatures, the battery, and a coffee cup. Click a value to open
+its tab.
 
 | Tab | Contents |
 |---|---|
@@ -50,6 +51,11 @@ Every tab also lists its top processes:
 - **Activity Monitor:** the bars button above the list opens it.
 
 The window follows the system's light or dark appearance.
+
+### Caffeinate
+
+Click the coffee cup to keep your Mac awake: for 10 minutes to 12 hours, until a time you choose, or indefinitely. The cup
+fills up while it is on and shows the time left. The menu also shows how many `caffeinate` commands are running.
 
 ### Power flow
 

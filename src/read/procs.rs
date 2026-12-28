@@ -5,7 +5,7 @@ use super::cf::{items, number, string, value, Text, BLANK};
 use super::footprint;
 use crate::history::clock;
 use crate::sys::*;
-use core::ffi::c_char;
+use core::ffi::{c_char, CStr};
 
 pub const ROWS: usize = 8;
 
@@ -96,6 +96,21 @@ fn name(pid: i32) -> Text {
         snprintf(out.as_mut_ptr(), out.len(), c"%s".as_ptr(), from);
     }
     out
+}
+
+/// How many processes have this exact name.
+pub fn count_named(wanted: &CStr) -> i32 {
+    let mut pids = [0i32; 4096];
+    let n = unsafe { proc_listallpids(pids.as_mut_ptr(), size_of_val(&pids) as i32) }.max(0) as usize;
+    let mut count = 0;
+    for &pid in &pids[..n.min(4096)] {
+        let mut name = [0 as c_char; 64];
+        unsafe {
+            proc_name(pid, name.as_mut_ptr(), 64);
+            count += (strcmp(name.as_ptr(), wanted.as_ptr()) == 0) as i32;
+        }
+    }
+    count
 }
 
 /// Memory of all processes. macOS refuses to tell a normal process about system ones, so those
