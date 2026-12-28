@@ -4,6 +4,8 @@
 #[cfg(not(debug_assertions))]
 mod hooks {
     use crate::read::battery::Snapshot;
+    use crate::read::cf::Text;
+    use crate::read::net::Public;
     pub fn stays_open() -> bool {
         false
     }
@@ -17,6 +19,7 @@ mod hooks {
         None
     }
     pub fn opened() {}
+    pub fn hide_addresses(_: &mut Text, _: &mut Text, _: &mut [Public; 2]) {}
     pub fn trimmed(_: f64) {}
     pub fn demo(s: Snapshot) -> Snapshot {
         s
@@ -27,7 +30,9 @@ mod hooks {
 mod hooks {
     use crate::panel::{exit, open_tab, tab, ui};
     use crate::read::battery::Snapshot;
-    use crate::{msg, sys::*};
+    use crate::read::cf::Text;
+    use crate::read::net::Public;
+    use crate::{fmt, msg, sys::*};
     use core::ffi::{c_char, c_void, CStr};
 
     fn env(name: &CStr) -> *const c_char {
@@ -54,14 +59,72 @@ mod hooks {
     pub fn limit() -> Option<f64> {
         number(c"RS_LIMIT").map(|mb| mb * 1048576.0)
     }
-    /// RS_PNG=file: save a picture of the window after 5 seconds, then exit.
+    /// RS_PNG=file: save a picture of the window after 5 seconds (or RS_WAIT), then exit.
     pub fn opened() {
+        if !env(c"RS_POINT").is_null() {
+            make_class(c"RSPointer", c"NSObject", &[(c"point:", point as *const c_void, c"v@:@")]);
+            perform_later(new(c"RSPointer"), c"point:", 3.0);
+        }
+        if !env(c"RS_MONITOR").is_null() {
+            crate::panel::input::open_activity_monitor();
+        }
         if !env(c"RS_PNG").is_null() {
-            make_class(c"RSDebug", c"NSObject", &[(c"save:", save as *const c_void, c"v@:@")]);
-            perform_later(new(c"RSDebug"), c"save:", 5.0);
+            perform_later(debugger(), c"save:", number(c"RS_WAIT").unwrap_or(5.0));
         }
     }
+    /// RS_POINT=name: after 3 seconds, act as if the pointer were on the cross of this process.
+    /// RS_KILL=1: then click it. RS_MONITOR=1: open Activity Monitor from the first tab shown.
+    extern "C" fn point(_: Id, _: Sel, _: Id) {
+        let u = ui();
+        let list = crate::panel::processes::list(u.which);
+        let wanted = |r: &crate::read::procs::Row| unsafe { strcmp(r.name.as_ptr(), env(c"RS_POINT")) } == 0;
+        let Some(row) = list.rows[..list.len].iter().position(wanted) else {
+            unsafe { dprintf(1, c"not in the list\n".as_ptr()) };
+            return;
+        };
+        let y = u.rows.0 + (row as f64 + 0.5) * crate::panel::page::ROW;
+        let event = |kind: usize| {
+            msg![cls(c"NSEvent"),
+                c"mouseEventWithType:location:modifierFlags:timestamp:windowNumber:context:eventNumber:clickCount:pressure:",
+                kind => usize, Point { x: 18.0, y: u.height - y } => Point, 0 => usize, 0.0 => f64,
+                msg![u.window, c"windowNumber"; isize] => isize, NIL => Id, 0 => isize, 1 => isize, 1.0 => f32; Id]
+        };
+        msg![u.view, c"mouseMoved:", event(5) => Id; ()];
+        if !env(c"RS_KILL").is_null() {
+            msg![u.view, c"mouseDown:", event(1) => Id; ()];
+        }
+    }
+    /// RS_FRAMES=n: with RS_PNG, save n pictures spread over one round of the animation instead.
     extern "C" fn save(_: Id, _: Sel, _: Id) {
+        static mut FRAME: i32 = 0;
+        let Some(frames) = number(c"RS_FRAMES") else {
+            save_as(env(c"RS_PNG"));
+            exit(0)
+        };
+        unsafe {
+            if FRAME == 0 {
+                repeat(debugger(), c"save:", crate::panel::ribbons::ROUND / frames);
+            } else {
+                save_as(fmt!(c"%s.%02d.png", env(c"RS_PNG"), FRAME).p());
+            }
+            FRAME += 1;
+            if FRAME as f64 > frames {
+                exit(0);
+            }
+        }
+    }
+    /// The object that receives `save:`.
+    fn debugger() -> Id {
+        static mut DEBUGGER: Id = NIL;
+        unsafe {
+            if DEBUGGER.is_null() {
+                make_class(c"RSDebug", c"NSObject", &[(c"save:", save as *const c_void, c"v@:@")]);
+                DEBUGGER = new(c"RSDebug");
+            }
+            DEBUGGER
+        }
+    }
+    fn save_as(file: *const c_char) {
         let n = msg![ui().window, c"windowNumber"; isize];
         let all = rect(f64::INFINITY, f64::INFINITY, 0.0, 0.0);
         let image = unsafe { CGWindowListCreateImage(all, 8, n as u32, 0) };
@@ -70,9 +133,21 @@ mod hooks {
                 msg![msg![cls(c"NSBitmapImageRep"), c"alloc"; Id], c"initWithCGImage:", image => Id; Id];
             let none = shared(c"NSDictionary", c"dictionary");
             let data = msg![rep, c"representationUsingType:properties:", 4 => usize, none => Id; Id];
-            msg![data, c"writeToFile:atomically:", ns(env(c"RS_PNG")) => Id, true => bool; bool];
+            msg![data, c"writeToFile:atomically:", ns(file) => Id, true => bool; bool];
         }
-        exit(0)
+    }
+    /// RS_PRIVATE=1: show example addresses, for screenshots.
+    pub fn hide_addresses(mac: &mut Text, ip: &mut Text, public: &mut [Public; 2]) {
+        if env(c"RS_PRIVATE").is_null() {
+            return;
+        }
+        let set = |out: &mut Text, text: &CStr| unsafe {
+            snprintf(out.as_mut_ptr(), out.len(), c"%s".as_ptr(), text.as_ptr());
+        };
+        set(mac, c"02:00:5e:10:00:00");
+        set(ip, c"192.168.1.20");
+        set(&mut public[0].ip, c"203.0.113.7");
+        set(&mut public[1].ip, c"2001:db8::7");
     }
     /// RS_SWITCH=n: change tab n times, printing the footprint after each purge, then exit.
     pub fn trimmed(bytes: f64) {
@@ -103,11 +178,11 @@ mod hooks {
             return s;
         }
         let (external, charging, adapter, battery, load) = match unsafe { *demo } as u8 {
-            b'c' => (true, true, 33.5, 22., 11.5),
-            b'a' => (true, false, 28., -14., 42.),
-            b'p' => (true, false, 9.2, 0., 9.2),
+            b'c' => (true, true, 65., 18., 47.),
+            b'a' => (true, false, 28., -32., 60.),
+            b'p' => (true, false, 15., 0., 15.),
             b'm' => (true, true, 0., 0., 12.),
-            _ => (false, false, 0., -4., 4.),
+            _ => (false, false, 0., -7., 7.),
         };
         s.status.external = external;
         s.status.charging = charging;
@@ -115,7 +190,7 @@ mod hooks {
         s.battery_a = battery / 12.34;
         s.charger_v = if adapter > 0. { 20. } else { 0. };
         s.charger_a = adapter / 20.;
-        s.rated_w = if external { 67. } else { 0. };
+        s.rated_w = if external { 65. } else { 0. };
         s
     }
 }

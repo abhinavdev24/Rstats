@@ -1,6 +1,6 @@
 //! Memory use, calculated as Stats and Activity Monitor do.
 
-use super::sysctl_value;
+use super::{host, sysctl_value};
 use crate::history::Ram;
 use crate::sys::*;
 
@@ -15,14 +15,10 @@ pub fn read() -> Option<Ram> {
     const COMPRESSOR: usize = 32;
     const EXTERNAL: usize = 34;
 
-    static mut HOST: u32 = 0;
     let mut v = [0u32; 104];
     let mut n = v.len() as u32;
     unsafe {
-        if HOST == 0 {
-            HOST = mach_host_self();
-        }
-        if host_statistics64(HOST, HOST_VM_INFO64, v.as_mut_ptr(), &mut n) != 0 {
+        if host_statistics64(host(), HOST_VM_INFO64, v.as_mut_ptr(), &mut n) != 0 {
             return None;
         }
     }

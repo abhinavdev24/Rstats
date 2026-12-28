@@ -2,7 +2,7 @@
 
 use super::cf::{bytes, string, Entry, BLANK};
 use super::ioreport::Report;
-use super::sysctl_value;
+use super::{host, sysctl_value};
 use crate::fmt;
 use crate::sys::*;
 
@@ -20,17 +20,6 @@ fn shares(before: &Ticks, after: &Ticks) -> Option<[f64; 4]> {
     }
     let total: f64 = d.iter().sum();
     (total > 0.0).then(|| d.map(|v| v / total))
-}
-
-fn host() -> u32 {
-    // Each call to mach_host_self adds a reference that has to be given back, so ask once.
-    static mut HOST: u32 = 0;
-    unsafe {
-        if HOST == 0 {
-            HOST = mach_host_self();
-        }
-        HOST
-    }
 }
 
 /// Load of the whole CPU.

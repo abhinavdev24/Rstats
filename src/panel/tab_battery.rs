@@ -1,8 +1,9 @@
 //! Battery tab.
 
 use super::page::*;
-use super::ribbons::{self, Ribbon};
-use super::tab::{list, set_list, Tab, BATTERY};
+use super::processes::{list, set_list, Icons, PROCESSES};
+use super::ribbons::{self, Diagram};
+use super::tab::{Tab, BATTERY};
 use crate::draw::{weight, Align, Tone};
 use crate::flow::{self, State};
 use crate::format::{hours, round};
@@ -12,9 +13,8 @@ use crate::read::procs::{parse_top, Top};
 use crate::read::smc::Smc;
 use crate::read::tool;
 use crate::{fmt, sys::*};
-use core::ffi::{c_void, CStr};
+use core::ffi::c_void;
 
-const CAPTION: f64 = 20.0;
 const CHART: f64 = 80.0;
 const CAPACITY: f64 = 44.0;
 /// Seconds between runs of `top`, which takes 0.7 seconds of CPU time.
@@ -24,7 +24,7 @@ pub struct Battery {
     battery: Option<reader::Battery>,
     smc: Option<Smc>,
     shown: Option<Snapshot>,
-    ribbons: [Ribbon; 2],
+    diagram: Diagram,
     pub icons: Icons,
     top_at: f64,
     new: Top,
@@ -45,7 +45,7 @@ impl Battery {
             battery: reader::Battery::open(),
             smc: Smc::open(),
             shown: None,
-            ribbons: [Ribbon::new(), Ribbon::new()],
+            diagram: Diagram::new(),
             icons: Icons::new(),
             top_at: 0.0,
             new: Top::EMPTY,
@@ -69,27 +69,19 @@ impl Battery {
     }
 
     pub fn height(&self) -> f64 {
-        let Some(s) = &self.shown else { return flow::HEIGHT + CAPTION + PROCESSES };
+        let Some(s) = &self.shown else { return ribbons::HEIGHT + PROCESSES };
         let adapter = if s.status.external { SEPARATOR + 3.0 * ROW } else { 0.0 };
-        flow::HEIGHT
-            + CAPTION
-            + 3.0 * SEPARATOR
-            + CHART
-            + 2.0 * ROW
-            + CAPACITY
-            + 6.0 * ROW
-            + adapter
-            + PROCESSES
+        ribbons::HEIGHT + 3.0 * SEPARATOR + CHART + 2.0 * ROW + CAPACITY + 6.0 * ROW + adapter + PROCESSES
     }
 
     pub fn draw(&mut self, p: &mut Page) {
         if let Some(s) = self.shown {
             self.draw_battery(p, &s);
         } else {
-            let y = p.y + flow::HEIGHT / 2.0;
+            let y = p.y + ribbons::HEIGHT / 2.0;
             p.text(c"No battery".as_ptr(), INNER / 2.0, y, 13.0, weight::REGULAR, Tone::Dim, Align::Center);
-            self.ribbons.iter().for_each(|r| r.hide());
-            p.y += flow::HEIGHT + CAPTION;
+            self.diagram.hide();
+            p.y += ribbons::HEIGHT;
         }
         p.processes(list(BATTERY), &mut self.icons, c"Energy", |v| fmt!(c"%.1f", v), false);
     }
@@ -97,11 +89,8 @@ impl Battery {
     fn draw_battery(&mut self, p: &mut Page, s: &Snapshot) {
         let on = s.status;
         let graph = flow::derive(on.external, on.charging, s.adapter_w, s.battery_w, s.load_w);
-        ribbons::draw(p, &self.ribbons, &graph, s.pending());
-        p.y += flow::HEIGHT;
-        let caption = fmt!(c"%d%% · %s", on.percent, state_name(graph.state).as_ptr());
-        p.text(caption.p(), INNER / 2.0, p.y + 9.0, 12.0, weight::MEDIUM, Tone::Text, Align::Center);
-        p.y += CAPTION;
+        self.diagram.draw(p, &graph, s);
+        p.y += ribbons::HEIGHT;
 
         self.bars(p);
 
@@ -140,7 +129,7 @@ impl Battery {
         let (h, step) = (CHART - 2.0, INNER / BARS as f64);
         for (i, bar) in p.record.bars.into_iter().enumerate() {
             let x = i as f64 * step + 0.5;
-            p.canvas.fill(rect(x, p.y, 3.6, h), 1.5, Tone::Faint.ink());
+            p.canvas.fill(rect(x, p.y, step - 1.0, h), 1.5, Tone::Faint.ink());
             let level = (bar & 0xFF).saturating_sub(1) as f64 / 100.0;
             if level > 0.0 {
                 let color = match bar >> 8 {
@@ -148,7 +137,7 @@ impl Battery {
                     CHARGING => Color::Green,
                     _ => Color::Blue,
                 };
-                p.fill(rect(x, p.y + h * (1.0 - level), 3.6, h * level), 1.5, color);
+                p.fill(rect(x, p.y + h * (1.0 - level), step - 1.0, h * level), 1.5, color);
             }
         }
         p.y += CHART;
@@ -166,15 +155,6 @@ impl Battery {
         p.canvas.fill(rect(0.0, p.y + 34.0, INNER, 5.0), 2.5, Tone::Rest.ink());
         p.fill(rect(0.0, p.y + 34.0, INNER * s.health(), 5.0), 2.5, Color::Green);
         p.y += CAPACITY;
-    }
-}
-
-pub fn state_name(s: State) -> &'static CStr {
-    match s {
-        State::Charging => c"Charging",
-        State::Assisting => c"Battery assisting",
-        State::AdapterOnly => c"On adapter",
-        State::Discharging => c"On battery",
     }
 }
 

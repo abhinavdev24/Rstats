@@ -5,7 +5,7 @@ use crate::draw::{Canvas, Tone};
 use crate::{msg, sys::*};
 use core::ffi::CStr;
 
-pub const WIDTH: f64 = 296.0;
+pub const WIDTH: f64 = 320.0;
 /// Space around the content.
 pub const PAD: f64 = 8.0;
 const CORNER: f64 = 16.0;

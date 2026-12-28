@@ -1,4 +1,4 @@
-//! rstats: a read-only CPU, GPU, RAM, network and battery monitor in dependency-free Rust.
+//! rstats: a CPU, GPU, RAM, network and battery monitor in dependency-free Rust.
 //!
 //! One binary, three roles. The menu bar process (`bar`) samples totals and owns the icon.
 //! Clicking it starts this binary again as the window (`panel`) or the right-click menu, which

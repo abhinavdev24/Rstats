@@ -1,7 +1,9 @@
 //! Network tab.
 
+use super::charts::Chart;
 use super::page::*;
-use super::tab::{list, set_list, Tab, NETWORK};
+use super::processes::{list, set_list, Icons, PROCESSES};
+use super::tab::{Tab, NETWORK};
 use crate::draw::{weight, Align, Tone};
 use crate::format::{speed, traffic};
 use crate::history::{self, clock, CHECKS, SAMPLES};
@@ -141,8 +143,10 @@ impl Net {
         p.row(c"Total download:", &traffic(now.total_down), Some(Color::Blue));
 
         let none = BLANK;
-        let (title, up, mac, ip) =
+        let (title, up, mut mac, mut ip) =
             self.details.map_or((none, false, none, none), |d| (d.title, d.up, d.mac, d.ip));
+        let mut public = known().addresses;
+        super::debug::hide_addresses(&mut mac, &mut ip, &mut public);
         p.separator(c"Interface", None);
         text_row(p, c"Interface:", &title);
         p.row(c"Status:", &if up { fmt!(c"Up") } else { fmt!(c"Down") }, None);
@@ -150,7 +154,7 @@ impl Net {
 
         p.separator(c"Address", Some(Action::RefreshAddress));
         text_row(p, c"Local IP:", &ip);
-        let [v4, v6] = &known().addresses;
+        let [v4, v6] = &public;
         address_row(p, v4);
         if self.has_ipv6() {
             address_row(p, v6);
@@ -183,10 +187,11 @@ impl Net {
 
     fn grid(&self, p: &mut Page) {
         const COLUMNS: usize = 30;
+        const STEP: f64 = INNER / COLUMNS as f64;
         p.separator(c"Connectivity history", None);
         for i in 0..CHECKS {
-            let (x, y) = ((i % COLUMNS) as f64 * INNER / COLUMNS as f64, (i / COLUMNS) as f64 * 10.0);
-            let cell = rect(x + 0.9, p.y + y, 7.6, 8.0);
+            let (x, y) = ((i % COLUMNS) as f64 * STEP, (i / COLUMNS) as f64 * 10.0);
+            let cell = rect(x + 0.9, p.y + y, STEP - 1.8, 8.0);
             match history::check(i) {
                 history::ONLINE => p.fill(cell, 1.5, Color::Green),
                 history::OFFLINE => p.fill(cell, 1.5, Color::Red),

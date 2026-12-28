@@ -1,7 +1,9 @@
 //! GPU tab.
 
+use super::charts::Chart;
 use super::page::*;
-use super::tab::{list, set_list, GPU};
+use super::processes::{list, set_list, Icons, PROCESSES};
+use super::tab::GPU;
 use crate::history::SAMPLES;
 use crate::read::gpu::Extras;
 use crate::read::procs::GpuTime;

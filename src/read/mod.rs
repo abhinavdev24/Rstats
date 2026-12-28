@@ -23,6 +23,18 @@ pub fn rate(before: f64, after: f64, seconds: f64) -> Option<f64> {
     (after >= before && seconds > 0.0 && seconds < 10.0).then(|| (after - before) / seconds)
 }
 
+/// The port for asking the kernel about the whole Mac.
+pub fn host() -> u32 {
+    // Each call to mach_host_self adds a reference that has to be given back, so ask once.
+    static mut HOST: u32 = 0;
+    unsafe {
+        if HOST == 0 {
+            HOST = mach_host_self();
+        }
+        HOST
+    }
+}
+
 /// Reads a fixed-size sysctl value.
 pub fn sysctl_value<T: Copy + Default>(name: &CStr) -> Option<T> {
     let mut v = T::default();

@@ -3,6 +3,8 @@ name = "rstats"
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
+description = "A tiny macOS menu bar monitor for CPU, GPU, RAM, network and battery"
+repository = "https://github.com/abhinavdev24/rstats"
 publish = false
 
 [[bin]]

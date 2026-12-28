@@ -1,7 +1,9 @@
 //! RAM tab.
 
+use super::charts::Chart;
 use super::page::*;
-use super::tab::{list, set_list, Tab, RAM};
+use super::processes::{list, set_list, Icons, PROCESSES};
+use super::tab::{Tab, RAM};
 use crate::draw::Tone;
 use crate::format::{memory, round};
 use crate::history::clock;

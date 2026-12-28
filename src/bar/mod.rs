@@ -2,6 +2,7 @@
 //! their history for the window. Nothing else is ever loaded here.
 
 mod child;
+mod debug;
 mod icon;
 mod mirrors;
 
@@ -91,10 +92,7 @@ pub fn run(app: Id) {
     msg![b.timer, c"setTolerance:", 0.3 => f64; ()];
     keep_awake();
     sample();
-    #[cfg(debug_assertions)] // RS_CLICK=1: act out clicks on the icon, one every 4 seconds
-    if unsafe { !getenv(c"RS_CLICK".as_ptr()).is_null() } {
-        repeat(target, c"act:", 4.0);
-    }
+    debug::started();
 
     // Do not replace this with a plain run loop: the app would then ignore requests to quit.
     msg![app, c"run"; ()];
@@ -115,8 +113,6 @@ fn make_item() -> Id {
             (c"mirror:", fill_mirrors as *const c_void, c"v@:@"),
             (c"sleep:", display_off as *const c_void, c"v@:@"),
             (c"wake:", display_on as *const c_void, c"v@:@"),
-            #[cfg(debug_assertions)]
-            (c"act:", act as *const c_void, c"v@:@"),
         ],
     );
     let b = bar();
@@ -137,8 +133,7 @@ fn button() -> Id {
 
 /// Nobody can see the icon while the display is off, so nothing is sampled then.
 fn pause_with_display(target: Id) {
-    #[cfg(debug_assertions)] // RS_AWAKE=1: keep going, for long measurements
-    if unsafe { !getenv(c"RS_AWAKE".as_ptr()).is_null() } {
+    if debug::stays_awake() {
         return;
     }
     let center = msg![shared(c"NSWorkspace", c"sharedWorkspace"), c"notificationCenter"; Id];
@@ -193,20 +188,6 @@ fn choose(tab: u32, area: Rect) {
     } else {
         history::want_tab(tab);
         child::change_tab();
-    }
-}
-
-/// Opens CPU, switches to GPU, closes it by choosing GPU again, and so on.
-#[cfg(debug_assertions)]
-extern "C" fn act(_: Id, _: Sel, _: Id) {
-    static mut STEP: usize = 0;
-    let area = msg![msg![button(), c"window"; Id], c"frame"; Rect];
-    unsafe {
-        let tab =
-            [panel::CPU, panel::GPU, panel::GPU, panel::NETWORK, panel::BATTERY, panel::BATTERY][STEP % 6];
-        STEP += 1;
-        choose(tab, area);
-        dprintf(2, c"chose %d, window open: %d\n".as_ptr(), tab, child::is_open() as i32);
     }
 }
 
@@ -295,23 +276,6 @@ fn sample() {
 
 // ---- drawing ----
 
-/// RS_BAR_PNG=file: saves the item as AppKit's own snapshots of it, for other displays, show it.
-#[cfg(debug_assertions)]
-fn save_picture(button: Id) {
-    unsafe {
-        let file = getenv(c"RS_BAR_PNG".as_ptr());
-        if file.is_null() || bar().redraws != 3 {
-            return;
-        }
-        let area = msg![button, c"bounds"; Rect];
-        let rep = msg![button, c"bitmapImageRepForCachingDisplayInRect:", area => Rect; Id];
-        msg![button, c"cacheDisplayInRect:toBitmapImageRep:", area => Rect, rep => Id; ()];
-        let none = shared(c"NSDictionary", c"dictionary");
-        let data = msg![rep, c"representationUsingType:properties:", 4 => usize, none => Id; Id];
-        msg![data, c"writeToFile:atomically:", ns(file) => Id, true => bool; bool];
-    }
-}
-
 /// Draws the icon, if it would look different, and fits the item to it.
 fn show(r: &Record) {
     let n = &r.now;
@@ -340,23 +304,11 @@ fn show(r: &Record) {
     if changed {
         b.redraws += 1;
         msg![button(), c"setAccessibilityLabel:", ns(icon::spoken().p()) => Id; ()];
-        #[cfg(debug_assertions)]
-        save_picture(button());
+        debug::redrawn(b.redraws);
     }
     unsafe { objc_autoreleasePoolPop(pool) };
-    if b.redraws >= redraws_per_purge() {
+    if b.redraws >= debug::redraws_per_purge().unwrap_or(REDRAWS_PER_PURGE) {
         b.redraws = 0;
         slim::purge();
     }
-}
-
-fn redraws_per_purge() -> u32 {
-    #[cfg(debug_assertions)] // RS_PURGE=n
-    unsafe {
-        let n = getenv(c"RS_PURGE".as_ptr());
-        if !n.is_null() {
-            return atof(n) as u32;
-        }
-    }
-    REDRAWS_PER_PURGE
 }

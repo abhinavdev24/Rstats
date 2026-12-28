@@ -63,11 +63,11 @@ pub fn derive(external: bool, charging: bool, adapter: f64, battery: f64, load: 
 }
 
 /// Total thickness of the flow, however many streams share it.
-pub const PIPE: f64 = 100.0;
+pub const PIPE: f64 = 120.0;
 /// Gap between two stacked nodes.
-pub const GAP: f64 = 16.0;
+pub const GAP: f64 = 26.0;
 /// Smallest a node may be squeezed to, so its icon still fits.
-pub const MIN_NODE: f64 = 40.0;
+pub const MIN_NODE: f64 = 46.0;
 
 /// Splits `PIPE` between two streams in proportion to their power.
 pub fn split(a: f64, b: f64) -> (f64, f64) {
@@ -79,7 +79,7 @@ pub fn split(a: f64, b: f64) -> (f64, f64) {
 }
 
 /// Height of the area the diagram is centred in.
-pub const HEIGHT: f64 = 120.0;
+pub const HEIGHT: f64 = 180.0;
 
 /// Where a ribbon starts and ends vertically, measured up from the bottom of the flow area.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -167,11 +167,11 @@ mod tests {
     }
     #[test]
     fn split_is_proportional_with_a_floor() {
-        assert_eq!(split(1., 1.), (50., 50.));
-        assert_eq!(split(0., 0.), (50., 50.));
-        assert_eq!(split(1., 99.), (40., 60.));
-        assert_eq!(split(-99., 1.), (60., 40.));
-        assert_eq!(split(45., 55.), (45., 55.));
+        assert_eq!(split(1., 1.), (60., 60.));
+        assert_eq!(split(0., 0.), (60., 60.));
+        assert_eq!(split(1., 99.), (46., 74.));
+        assert_eq!(split(-99., 1.), (74., 46.));
+        assert_eq!(split(45., 55.), (54., 66.));
     }
     #[test]
     fn ribbons_keep_their_thickness_and_order() {

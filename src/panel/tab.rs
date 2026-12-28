@@ -2,11 +2,10 @@
 //!
 //! A tab owns everything it needs. Dropping it stops its work and frees its memory.
 
-use super::page::{Icons, Page};
+use super::page::Page;
+use super::processes::Icons;
 use super::{tab_battery, tab_cpu, tab_gpu, tab_net, tab_ram};
-use crate::read::procs::Top;
 use core::ffi::CStr;
-use core::ptr::addr_of_mut;
 
 pub const COUNT: usize = 5;
 pub const CPU: u32 = 0;
@@ -83,18 +82,4 @@ impl Tab {
             Tab::Battery(t) => Some(&mut t.icons),
         }
     }
-}
-
-/// The last process list of each tab. This is the only thing kept after leaving one, so that
-/// coming back does not start with an empty list.
-static mut LISTS: [Top; COUNT] = [Top::EMPTY; COUNT];
-
-pub fn list(tab: u32) -> &'static mut Top {
-    unsafe { &mut (*addr_of_mut!(LISTS))[tab as usize] }
-}
-
-/// Replaces a tab's process list, looking up the names of new entries.
-pub fn set_list(tab: u32, mut top: Top) {
-    top.name_all(list(tab));
-    *list(tab) = top;
 }

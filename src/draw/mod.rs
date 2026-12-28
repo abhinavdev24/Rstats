@@ -14,6 +14,10 @@ static mut DARK: bool = true;
 pub fn set_dark(dark: bool) {
     unsafe { DARK = dark }
 }
+/// Whether the window has the dark look.
+pub fn is_dark() -> bool {
+    unsafe { DARK }
+}
 /// The window's grays, following the system's appearance.
 #[derive(Clone, Copy)]
 pub enum Tone {
@@ -51,11 +55,14 @@ pub enum Ink {
     Gray(f64, f64),
     /// Red, green and blue in sRGB. Unlike system colours these need no conversion.
     Rgb(f64, f64, f64),
+    /// A borrowed CGColor.
+    Cg(Id),
 }
 impl Ink {
     /// Runs `f` with this ink as a CGColor.
     pub fn with(self, f: impl FnOnce(Id)) {
         match self {
+            Ink::Cg(c) => f(c),
             Ink::Rgb(r, g, b) => unsafe {
                 let c = CGColorCreateSRGB(r, g, b, 1.0);
                 f(c);
@@ -251,6 +258,15 @@ impl Canvas {
         unsafe {
             CGContextSetLineWidth(self.ctx, width);
             CGContextStrokePath(self.ctx)
+        }
+    }
+    /// Fills a box that is rounded on its left or right side only.
+    pub fn fill_side(&self, r: Rect, radius: f64, left: bool, ink: Ink) {
+        unsafe {
+            CGContextSaveGState(self.ctx);
+            CGContextClipToRect(self.ctx, rect(r.x, self.h - r.y - r.h, r.w, r.h));
+            self.fill(rect(if left { r.x } else { r.x - radius }, r.y, r.w + radius, r.h), radius, ink);
+            CGContextRestoreGState(self.ctx);
         }
     }
     pub fn image_at(&self, image: Id, r: Rect) {

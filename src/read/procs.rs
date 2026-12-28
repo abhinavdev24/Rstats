@@ -17,6 +17,22 @@ pub struct Row {
     pub second: f64,
     pub name: Text,
 }
+impl Row {
+    /// The process ID of a row whose process was force quit.
+    pub const ENDED: i32 = -1;
+
+    /// Whether macOS lets this user end the process. System processes belong to other users.
+    pub fn can_quit(&self) -> bool {
+        self.pid > 1 && unsafe { kill(self.pid, 0) } == 0
+    }
+    /// Ends the process at once, without letting it save anything.
+    pub fn force_quit(&mut self) {
+        // The list can be older than the process, and macOS uses process IDs again.
+        if self.can_quit() && name(self.pid) == self.name && unsafe { kill(self.pid, SIGKILL) } == 0 {
+            self.pid = Row::ENDED;
+        }
+    }
+}
 
 /// The processes with the highest values, highest first.
 #[derive(Clone, Copy, PartialEq)]
@@ -310,6 +326,23 @@ mod tests {
         t.add(99, 0.0, 9.5); // the second column counts too
         assert_eq!(t.rows[2].pid, 99);
         assert_eq!(t.len, 8);
+    }
+    #[test]
+    fn force_quits_only_the_named_process() {
+        let mut child = std::process::Command::new("/bin/sleep").arg("60").spawn().unwrap();
+        let pid = child.id() as i32;
+        let mut row = Row { pid, value: 0.0, second: 0.0, name: BLANK };
+        row.force_quit(); // another name: the ID now belongs to something else
+        assert_eq!(row.pid, pid);
+        assert!(child.try_wait().unwrap().is_none());
+        row.name = name(pid);
+        row.force_quit();
+        assert_eq!(row.pid, Row::ENDED);
+        assert!(!child.wait().unwrap().success());
+        assert!(!row.can_quit());
+        for pid in [0, 1] {
+            assert!(!Row { pid, ..row }.can_quit());
+        }
     }
     #[test]
     fn top_lines() {

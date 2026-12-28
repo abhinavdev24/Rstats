@@ -1,7 +1,9 @@
 //! CPU tab.
 
+use super::charts::Chart;
 use super::page::*;
-use super::tab::{self, list, set_list, CPU};
+use super::processes::{list, set_list, Icons, PROCESSES};
+use super::tab::{self, CPU};
 use crate::draw::{weight, Align, Tone};
 use crate::format;
 use crate::read::cpu::{self, Cores, Kind, KINDS};
@@ -66,7 +68,7 @@ impl Cpu {
         let (system, user) = (now.cpu_system, now.cpu_user);
         let mhz = self.cores.mhz_of_all();
         let frequency = if mhz > 0.0 { fmt!(c"%.2f GHz", mhz / 1000.0) } else { fmt!(c"–") };
-        let temperature = super::degrees(now.cpu_temp);
+        let temperature = super::header::degrees(now.cpu_temp);
         p.dashboard(
             system + user,
             &[(system, Color::Red), (user, Color::Blue)],

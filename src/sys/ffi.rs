@@ -6,6 +6,7 @@ use super::{Cf, Id, Rect, Sel};
 use core::ffi::{c_char, c_int, c_void};
 
 /// From <signal.h>.
+pub const SIGKILL: c_int = 9;
 pub const SIGTERM: c_int = 15;
 pub const SIGCHLD: c_int = 20;
 pub const SIGUSR1: c_int = 30;
@@ -133,6 +134,7 @@ extern "C" {
     pub fn CGBitmapContextCreateImage(c: Id) -> Id;
     pub fn CGContextClearRect(c: Id, r: Rect);
     pub fn CGContextFillRect(c: Id, r: Rect);
+    pub fn CGContextClipToRect(c: Id, r: Rect);
     pub fn CGContextSaveGState(c: Id);
     pub fn CGContextRestoreGState(c: Id);
     pub fn CGContextTranslateCTM(c: Id, x: f64, y: f64);

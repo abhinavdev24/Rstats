@@ -48,6 +48,11 @@ pub static PLUG: [Op; 14] = [
 pub static BATTERY: [Op; 6] = [SHELL, Stroke(1.1), Box(2.3, 6.0, 9.7, 4.0, 0.9), Fill, TIP, Fill];
 pub static LAPTOP: [Op; 5] =
     [Box(2.6, 3.0, 10.8, 7.6, 1.3), Stroke(1.1), M(0.9, 12.5), L(15.1, 12.5), Stroke(1.4)];
+/// Force quit.
+pub static CROSS: [Op; 5] = [M(3.5, 3.5), L(12.5, 12.5), M(12.5, 3.5), L(3.5, 12.5), Stroke(2.0)];
+/// Opens Activity Monitor.
+pub static BARS: [Op; 4] =
+    [Box(1.5, 8.5, 3.4, 6.0, 0.8), Box(6.3, 1.5, 3.4, 13.0, 0.8), Box(11.1, 5.0, 3.4, 9.5, 0.8), Fill];
 /// Refresh and reset buttons.
 pub static AGAIN: [Op; 6] =
     [Arc(8.0, 8.4, 5.2, -0.9, 4.4), Stroke(1.4), M(8.2, 1.2), L(11.8, 4.2), L(8.0, 6.6), Fill];

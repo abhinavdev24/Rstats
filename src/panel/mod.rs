@@ -1,11 +1,21 @@
 //! The short-lived process: the window, or the right-click menu. Exits as soon as it closes.
 //!
-//! Only the tab on screen is loaded. This file holds the window's state, events and the
-//! switching between tabs.
+//! Only the tab on screen is loaded. This file holds the window's state, starts it, switches
+//! between tabs and redraws the page. The rest is split by job:
+//!
+//! - `window`: the window and its layers, `menu`: the right-click menu
+//! - `input`: clicks and the pointer
+//! - `header`, `page`, `charts`, `processes`, `ribbons`: the parts that tabs are drawn from
+//! - `tab`: what the tabs have in common, `tab_*`: one file per tab
+//! - `debug`: test hooks, absent from release builds
 
+mod charts;
 mod debug;
+mod header;
+mod input;
 mod menu;
 mod page;
+mod processes;
 mod ribbons;
 mod tab;
 mod tab_battery;
@@ -15,7 +25,7 @@ mod tab_net;
 mod tab_ram;
 mod window;
 
-use crate::draw::{set_dark, weight, Align, Tone};
+use crate::draw::set_dark;
 use crate::history::{self, Record};
 use crate::read::procs::ROWS;
 use crate::read::{footprint, tool};
@@ -39,9 +49,6 @@ const LIMIT: f64 = 10.0 * 1048576.0;
 /// Exit code that asks the menu bar process for a new window on the same tab.
 pub const REOPEN: i32 = 75;
 
-/// Height of the temperatures, title and tab bar.
-const HEADER: f64 = 67.0;
-
 struct Ui {
     /// The menu bar icon's position on screen.
     icon: Rect,
@@ -64,6 +71,12 @@ struct Ui {
     /// Places that react to a click, in window coordinates from the top left.
     hits: [(Rect, Action); 10],
     hit_count: usize,
+    /// Top of the process rows in window coordinates, and their number.
+    rows: (f64, usize),
+    /// The process row under the pointer.
+    hover: Option<usize>,
+    /// The layer with the force quit cross, while there is one.
+    cross: Id,
     /// Height of the window without its tip.
     height: f64,
     /// Pixels per point.
@@ -84,6 +97,9 @@ static mut UI: Ui = Ui {
     record: Record::EMPTY,
     hits: [(rect(0.0, 0.0, 0.0, 0.0), Action::Tab(0)); 10],
     hit_count: 0,
+    rows: (0.0, 0),
+    hover: None,
+    cross: NIL,
     height: 0.0,
     scale: 2.0,
 };
@@ -121,8 +137,9 @@ pub fn run_window(app: Id, which: u32, icon: Rect) {
 
     open_tab(which);
     msg![u.window, c"orderFrontRegardless"; ()];
+    input::watch_pointer();
     debug::opened();
-    close_when_user_leaves();
+    input::close_when_user_leaves();
     listen_for_tab_requests();
     let timer = repeat(u.view, c"tick:", REFRESH);
     msg![timer, c"setTolerance:", 0.3 => f64; ()];
@@ -136,12 +153,15 @@ fn make_view() -> Id {
         c"RSView",
         c"NSView",
         &[
-            (c"mouseDown:", clicked as *const c_void, c"v@:@"),
+            (c"mouseDown:", input::clicked as *const c_void, c"v@:@"),
+            (c"mouseEntered:", input::pointed as *const c_void, c"v@:@"),
+            (c"mouseMoved:", input::pointed as *const c_void, c"v@:@"),
+            (c"mouseExited:", input::pointer_left as *const c_void, c"v@:@"),
             (c"acceptsFirstMouse:", yes as *const c_void, c"B@:@"),
             (c"tick:", tick as *const c_void, c"v@:@"),
             (c"soon:", tick as *const c_void, c"v@:@"),
             (c"trim:", trim as *const c_void, c"v@:@"),
-            (c"left:", switched_away as *const c_void, c"v@:@"),
+            (c"left:", input::switched_away as *const c_void, c"v@:@"),
             (c"isAccessibilityElement", yes as *const c_void, c"B@:"),
             (c"accessibilityRole", role as *const c_void, c"@@:"),
         ],
@@ -162,27 +182,6 @@ pub fn keep_awake() {
     let activity = msg![shared(c"NSProcessInfo", c"processInfo"), c"beginActivityWithOptions:reason:",
         USER_INITIATED => u64, ns(c"Showing live readings".as_ptr()) => Id; Id];
     msg![activity, c"retain"; Id];
-}
-
-/// Watches for clicks in other apps, and for the user switching app or space.
-fn close_when_user_leaves() {
-    const LEFT_DOWN: u64 = 1 << 1;
-    const RIGHT_DOWN: u64 = 1 << 3;
-    const OTHER_DOWN: u64 = 1 << 25;
-    // AppKit keeps a pointer to the block, so it must be static.
-    static mut CLICKED: Option<Block> = None;
-    let block: *const Block =
-        unsafe { (*addr_of_mut!(CLICKED)).insert(Block::new(clicked_away as *const c_void)) };
-    msg![cls(c"NSEvent"), c"addGlobalMonitorForEventsMatchingMask:handler:",
-        LEFT_DOWN | RIGHT_DOWN | OTHER_DOWN => u64, block => *const Block; Id];
-
-    let center = msg![shared(c"NSWorkspace", c"sharedWorkspace"), c"notificationCenter"; Id];
-    for name in unsafe {
-        [NSWorkspaceDidActivateApplicationNotification, NSWorkspaceActiveSpaceDidChangeNotification]
-    } {
-        msg![center, c"addObserver:selector:name:object:",
-            ui().view => Id, sel(c"left:") => Sel, name => Id, NIL => Id; ()];
-    }
 }
 
 /// The menu bar process sends SIGUSR1 after storing which tab it wants.
@@ -214,49 +213,6 @@ fn exit(code: i32) -> ! {
 fn leave() {
     if !debug::stays_open() {
         exit(0);
-    }
-}
-
-extern "C" fn clicked_away(_: *const Block, _: Id) {
-    let p = msg![cls(c"NSEvent"), c"mouseLocation"; Point];
-    let icon = ui().icon;
-    let on_icon = p.x >= icon.x && p.x <= icon.x + icon.w && p.y >= icon.y && p.y <= icon.y + icon.h + 1.0;
-    // The menu bar process handles clicks on its own icon.
-    if !on_icon {
-        leave();
-    }
-}
-
-extern "C" fn switched_away(_: Id, _: Sel, notification: Id) {
-    let info = msg![notification, c"userInfo"; Id];
-    let app = msg![info, c"objectForKey:", unsafe { NSWorkspaceApplicationKey } => Id; Id];
-    // A space change carries no app, so its pid reads as 0.
-    let pid = msg![app, c"processIdentifier"; i32];
-    // macOS may also announce this process itself starting up.
-    if pid != unsafe { getpid() } {
-        leave();
-    }
-}
-
-extern "C" fn clicked(_: Id, _: Sel, event: Id) {
-    let p = msg![event, c"locationInWindow"; Point];
-    let u = ui();
-    let (x, y) = (p.x, u.height - p.y);
-    let inside = |r: &Rect| x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
-    let Some((_, action)) = u.hits[..u.hit_count].iter().find(|(r, _)| inside(r)) else { return };
-    match *action {
-        Action::Tab(t) if t == u.which => {}
-        Action::Tab(t) => open_tab(t),
-        Action::ResetTotals => {
-            history::reset_totals();
-            (u.record.now.total_up, u.record.now.total_down) = (0.0, 0.0);
-            redraw();
-        }
-        Action::RefreshAddress => {
-            if let Tab::Net(t) = &mut u.tab {
-                t.look_up();
-            }
-        }
     }
 }
 
@@ -298,6 +254,7 @@ fn unload() {
     let u = ui();
     tool::stop_all();
     u.tab = Tab::None;
+    u.hover = None;
     for shape in &mut u.shapes {
         page::remove_layer(*shape);
         *shape = NIL;
@@ -325,24 +282,6 @@ fn read() {
 
 // ---- drawing ----
 
-/// Makes an area clickable. `r` is in page coordinates.
-pub fn add_hit(r: Rect, action: Action) {
-    let u = ui();
-    if u.hit_count < u.hits.len() {
-        u.hits[u.hit_count] = (rect(r.x + PAD, r.y + PAD, r.w, r.h), action);
-        u.hit_count += 1;
-    }
-}
-
-/// A temperature, or a dash if it could not be read.
-fn degrees(t: f64) -> Buf {
-    if t > 0.0 {
-        fmt!(c"%.0f°C", t)
-    } else {
-        fmt!(c"–")
-    }
-}
-
 /// Draws the page again from the latest readings.
 fn redraw() {
     let u = ui();
@@ -354,9 +293,9 @@ fn redraw() {
         msg![transaction, c"setDisableActions:", true => bool; ()];
 
         if let Some(icons) = u.tab.icons() {
-            icons.update(tab::list(u.which));
+            icons.update(processes::list(u.which));
         }
-        let full = HEADER + u.tab.height();
+        let full = header::HEIGHT + u.tab.height();
         let excess = full + 2.0 * PAD - debug::room().unwrap_or(window::room());
         let hidden_rows = ((excess / page::ROW + 0.999).max(0.0) as usize).min(ROWS);
         let inner = full - hidden_rows as f64 * page::ROW;
@@ -374,10 +313,15 @@ fn redraw() {
             shapes: [null_mut(); COLORS],
         };
         u.hit_count = 0;
-        draw_header(&mut page);
+        u.rows = (0.0, 0);
+        if !u.cross.is_null() {
+            page::remove_layer(u.cross);
+            u.cross = NIL;
+        }
+        header::draw(&mut page);
         u.tab.draw(&mut page);
         #[cfg(debug_assertions)]
-        if (page.y - inner).abs_diff() > 0.01 {
+        if !(-0.01..0.01).contains(&(page.y - inner)) {
             dprintf(2, c"tab %d: drew %f of %f points\n".as_ptr(), u.which, page.y, inner);
         }
         show_shapes(&page);
@@ -398,19 +342,6 @@ fn redraw() {
     }
 }
 
-trait AbsDiff {
-    fn abs_diff(self) -> f64;
-}
-impl AbsDiff for f64 {
-    fn abs_diff(self) -> f64 {
-        if self < 0.0 {
-            -self
-        } else {
-            self
-        }
-    }
-}
-
 /// Hands each colour's shapes to its layer, creating layers as they are needed.
 fn show_shapes(page: &Page) {
     let u = ui();
@@ -428,40 +359,4 @@ fn show_shapes(page: &Page) {
         msg![u.shapes[i], c"setPath:", path => Id; ()];
         unsafe { CFRelease(path) };
     }
-}
-
-/// Temperatures, title and the tab bar: the same in every tab.
-fn draw_header(p: &mut Page) {
-    let u = ui();
-    let y = 13.0;
-    p.text(
-        tab::NAMES[u.which as usize].as_ptr(),
-        INNER / 2.0,
-        y,
-        15.0,
-        weight::SEMIBOLD,
-        Tone::Text,
-        Align::Center,
-    );
-    let now = &p.record.now;
-    let value = |t: f64| if t > 0.0 { fmt!(c"%.0f°", t) } else { fmt!(c"–") };
-    p.text(c"CPU".as_ptr(), 4.0, y, 11.0, weight::REGULAR, Tone::Dim, Align::Left);
-    p.text(value(now.cpu_temp).p(), 31.0, y, 11.0, weight::SEMIBOLD, Tone::Text, Align::Left);
-    p.text(value(now.gpu_temp).p(), INNER - 4.0, y, 11.0, weight::SEMIBOLD, Tone::Text, Align::Right);
-    p.text(c"GPU".as_ptr(), INNER - 26.0, y, 11.0, weight::REGULAR, Tone::Dim, Align::Right);
-
-    let bar = rect(0.0, 31.0, INNER, 26.0);
-    p.canvas.fill(bar, 7.0, Tone::Faint.ink());
-    let width = (INNER - 4.0) / tab::COUNT as f64;
-    for (i, name) in tab::NAMES.iter().enumerate() {
-        let r = rect(2.0 + i as f64 * width, bar.y + 2.0, width, bar.h - 4.0);
-        let selected = i as u32 == u.which;
-        if selected {
-            p.canvas.fill(r, 5.0, Tone::Background.ink());
-        }
-        let w = if selected { weight::SEMIBOLD } else { weight::REGULAR };
-        p.text(name.as_ptr(), r.x + r.w / 2.0, r.y + r.h / 2.0, 11.5, w, Tone::Text, Align::Center);
-        add_hit(rect(r.x, bar.y, r.w, bar.h), Action::Tab(i as u32));
-    }
-    p.y = HEADER;
 }
