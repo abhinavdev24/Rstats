@@ -67,8 +67,8 @@ You need an Apple Silicon Mac with macOS 14 or later, [Rust](https://rustup.rs),
 (`xcode-select --install`).
 
 ```bash
-git clone https://github.com/abhinavdev24/rstats.git
-cd rstats
+git clone https://github.com/abhinavdev24/Rstats.git
+cd Rstats
 ./bundle.sh
 open Rstats.app
 ```
