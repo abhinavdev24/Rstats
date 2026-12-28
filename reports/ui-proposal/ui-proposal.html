@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>rstats: proposed interface</title>
+<style>
+:root{--blue:#3b82f7;--red:#eb4d4b;--orange:#f0953f;--pink:#ea445a;--green:#63c466;--yellow:#e3c63f;--teal:#30b0c7}
+.light{--bg:#fff;--fg:#1d1d1f;--dim:#6e6e73;--faint:#e5e5e7;--node:#ececee;--edge:#00000022;--free:#d5d5d7;--lab:#1d1d1f}
+.dark{--bg:#292929;--fg:#f5f5f7;--dim:#a1a1a6;--faint:#3d3d3f;--node:#3a3a3a;--edge:#ffffff2e;--free:#555558;--lab:#fff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font:13px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;background:linear-gradient(#10244d,#0b1730 45%,#14314a);color:#fff}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+button:focus-visible{outline:2px solid #7db1ff;outline-offset:2px}
+#mb{height:32px;background:#0006;display:flex;justify-content:flex-end;align-items:center;padding:0 16px;gap:14px;font-size:13px;white-space:nowrap}
+#item{display:flex;height:26px;border-radius:6px}
+#item button{padding:0 4px;border-radius:5px;height:26px;display:flex;flex-direction:column;justify-content:center;font-variant-numeric:tabular-nums}
+#item button:hover{background:#ffffff1c}#item button.on{background:#ffffff33}
+.two{font-size:10px;line-height:12px;text-align:right}
+.pill{border:1px solid #fff;border-radius:5px;height:15px;line-height:13px;padding:0 6px;font-size:10px;font-weight:700;position:relative;margin-right:4px}
+.pill:after{content:"";position:absolute;right:-4px;top:4px;width:2px;height:5px;border-radius:1px;background:inherit}
+#ctl{display:flex;flex-wrap:wrap;gap:10px 24px;padding:16px 20px;align-items:center}
+.g{display:flex;align-items:center;gap:8px}.g>span{color:#c3cde0}
+.seg{display:inline-flex;background:#ffffff1f;border-radius:8px;padding:2px}.seg button{padding:4px 10px;border-radius:6px}.seg button.on{background:#fff;color:#111}
+#stage{display:flex;gap:28px;padding:6px 20px 48px;align-items:flex-start;justify-content:flex-end}
+#stage.all{justify-content:center;flex-wrap:wrap}
+.win{width:296px;flex:none;border-radius:16px;background:var(--bg);color:var(--fg);box-shadow:0 0 0 .5px var(--edge),0 14px 40px #0009;padding:10px 8px 10px}
+.hd{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 4px 9px}
+.hd b{font-size:15px;font-weight:600}.hd span{font-size:11px;color:var(--dim)}.hd span:last-child{text-align:right}.hd i{font-style:normal;color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
+.tabs{display:flex;background:var(--faint);border-radius:7px;padding:2px;margin-bottom:10px}
+.tabs button{flex:1;padding:3px 0;border-radius:5px;font-size:11.5px}.tabs button.on{background:var(--bg);font-weight:600;box-shadow:0 1px 2px #0003}
+.dash{height:120px;display:flex;align-items:center;justify-content:space-around}
+.facts div{margin:7px 0}.facts b{display:block;font-size:12.5px;line-height:15px}.facts span,.sm{font-size:10px;color:var(--dim)}
+.sep{height:30px;display:flex;align-items:center;gap:10px;color:var(--dim);font-size:11.5px}.sep:before,.sep:after{content:"";height:1px;flex:1;background:var(--faint)}.sep button{order:3;font-size:14px;line-height:1}
+.r{display:flex;justify-content:space-between;align-items:center;height:22px;padding:0 3px;gap:8px}.r b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.r b.long{font-size:11px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px}
+.bar{display:flex;height:10px;border-radius:3px;overflow:hidden;background:var(--free);margin:2px 0 4px}
+.p{display:grid;grid-template-columns:22px 1fr auto;align-items:center;height:22px;padding:0 3px}.p.n{grid-template-columns:22px 1fr 62px 62px}
+.p b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}.p.n b{font-size:11px}.p span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p.h{color:var(--dim);font-size:11px}.p.h b .sw{margin:0}.ic{width:13px;height:13px;border-radius:3.5px}
+svg{display:block}.capn{height:20px;text-align:center;font-size:12px;color:var(--dim)}.capn b{color:var(--fg)}
+.sp{display:grid;grid-template-columns:32px 1fr;gap:8px;align-items:center;margin:7px 0}.sp .a{width:28px;height:28px;border-radius:5px;display:grid;place-items:center;font-size:16px}.sp b{font-size:19px;line-height:20px;font-variant-numeric:tabular-nums}.sp b small{font-size:11.5px}
+.blk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.blk div{background:var(--node);border-radius:6px;text-align:center;padding:5px 0}.blk b{display:block;font-weight:600;font-variant-numeric:tabular-nums}
+#item .cg{flex-direction:column;align-items:stretch;padding:0}#item .cg button,#item .tp button{height:12px;padding:0 4px;border-radius:3px;font-size:10px;line-height:12px;display:block;text-align:left}#item .tp{padding:0}#item .cg,#item .tp{display:flex;flex-direction:column;justify-content:center}
+#note{max-width:760px;margin:0 auto;padding:0 20px 40px;color:#c3cde0}#note a{color:#9cc4ff}
+@media(max-width:560px){#mb{justify-content:center;padding:0 4px}#mb .clock{display:none}#stage{justify-content:center}}
+</style></head><body>
+<div id="mb"><div id="item" aria-label="rstats menu bar item"></div><span class="clock">Mon Dec 28 2:30 AM</span></div>
+<div id="ctl">
+<div class="g"><span>View</span><div class="seg" data-k="view"><button data-v="one">Interactive</button><button data-v="all">All tabs</button></div></div>
+<div class="g"><span>Appearance</span><div class="seg" data-k="theme"><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
+<div class="g"><span>Power</span><div class="seg" data-k="power"><button data-v="d">On battery</button><button data-v="c">Charging</button><button data-v="a">Assisting</button><button data-v="p">On adapter</button></div></div>
+</div>
+<div id="stage"></div>
+<div id="note">All values are made up. Click a part of the menu bar item to open its tab, and click it again to close the window. Process icons are placeholders; the app will show the real ones.</div>
+<script>
+const S={view:'one',theme:'light',power:'d',tab:'battery'};
+new URLSearchParams(location.hash.slice(1)).forEach((v,k)=>{if(k in S)S[k]=v});
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const T=[['cpu','CPU'],['gpu','GPU'],['ram','RAM'],['net','Network'],['battery','Battery']];
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const N=180,gen=f=>Array.from({length:N},(_,i)=>f(i));
+const H={cpu:gen(i=>i>165?.36+rnd()*.06:.1+rnd()*.12+(rnd()<.08?rnd()*.4:0)),gpu:gen(i=>i>160?.18+rnd()*.04:rnd()<.35?rnd()*.42:.02+rnd()*.06),mem:gen(i=>rnd()<.06?.3:.68+rnd()*.12),ram:gen(i=>.645+rnd()*.015+(i>120?.01:0)),up:gen(()=>rnd()<.07?rnd():rnd()*.04),dn:gen(()=>rnd()<.1?rnd():rnd()*.05)};
+H.cpu[N-1]=.4;H.gpu[N-1]=.2;
+const CORES=[.34,.31,.29,.27,.22,.2,.72,.61,.55,.49]; // 6 efficiency, then 4 super
+const L={cpu:31,gpuT:31,up:8,dn:9};
+const P={
+ d:{name:'On battery',c:'yellow',pill:'yellow',f:[['battery','laptop',4.0]],src:'Battery Power',t:['Time to discharge','14:30'],w:'-4.0 W',a:'-324 mA'},
+ c:{name:'Charging',c:'green',pill:'green',f:[['plug','battery',22.0],['plug','laptop',11.5]],src:'AC Power',t:['Time to charge','1:05'],w:'22.0 W',a:'1783 mA',ad:['67 W','20.0 V','1.68 A']},
+ a:{name:'Battery assisting',c:'orange',pill:'blue',f:[['plug','laptop',28.0],['battery','laptop',14.0]],src:'AC Power',t:['Time to discharge','3:40'],w:'-14.0 W',a:'-1135 mA',ad:['30 W','15.0 V','1.87 A']},
+ p:{name:'On adapter',c:'blue',pill:'blue',f:[['plug','laptop',9.2]],src:'AC Power',t:['Time to charge','–'],w:'0.0 W',a:'0 mA',ad:['67 W','20.0 V','0.46 A']}};
+let uid=0;const netW=[]; // recent widths: grow at once, shrink about 10 s later
+const sep=(t,b='')=>`<div class="sep"><span>${t}</span>${b}</div>`;
+const row=(k,v,c,cls='')=>`<div class="r"><span>${c?`<i class="sw" style="background:var(--${c})"></i>`:''}${k}:</span><b class="${cls}">${v}</b></div>`;
+const facts=a=>`<div class="facts">${a.map(([v,k])=>`<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>`;
+const area=(d,h,c,flip)=>{const id='g'+uid++,y=v=>flip?v*h:h-v*h,b=flip?0:h;return `<svg width="280" height="${h}" role="img" aria-label="history chart"><defs><linearGradient id="${id}" x1="0" x2="0" y1="${flip?1:0}" y2="${flip?0:1}"><stop stop-color="var(--${c})"/><stop offset="1" stop-color="var(--${c})" stop-opacity=".5"/></linearGradient></defs><path d="M0 ${b}${d.map((v,i)=>`L${(i*280/(N-1)).toFixed(1)} ${y(v).toFixed(1)}`).join('')}L280 ${b}Z" fill="url(#${id})"/></svg>`};
+const ring=(txt,parts)=>{const r=47,C=2*Math.PI*r;let o=0;const arcs=parts.map(([v,c])=>{const s=`<circle cx="52" cy="52" r="${r}" fill="none" stroke="var(--${c})" stroke-width="10" stroke-linecap="round" stroke-dasharray="${v*C} ${C}" stroke-dashoffset="${-o*C}"/>`;o+=v;return s}).reverse().join('');return `<svg width="104" height="104" role="img" aria-label="${txt}"><g transform="rotate(-90 52 52)"><circle cx="52" cy="52" r="${r}" fill="none" stroke="var(--free)" stroke-width="10"/>${arcs}</g><text x="52" y="58" text-anchor="middle" font-size="18" font-weight="600" fill="var(--fg)">${txt}</text></svg>`};
+const COL=['#64646c','#e8b92f','#3b82f7','#8f8f94','#d5573b','#4fae7b','#7a5cd6','#2f6f8f'];
+const procs=(l,h)=>`<div class="p h"><i></i><span>Process</span><b>${h}</b></div>`+l.map(([n,v],i)=>`<div class="p"><i class="ic" style="background:${COL[i]}"></i><span>${n}</span><b>${v}</b></div>`).join('');
+const pct=v=>Math.round(v*100)+'%';
+const icon={battery:'<rect x="-12" y="-6" width="21" height="12" rx="3" fill="none" stroke-width="1.8"/><rect x="-9" y="-3" width="13" height="6" rx="1" fill="var(--fg)" stroke="none"/><path d="M12 -2V2" stroke-width="2"/>',laptop:'<rect x="-8" y="-7" width="16" height="11" rx="2" fill="none" stroke-width="1.8"/><path d="M-11 7H11" stroke-width="2"/>',plug:'<path d="M-3 -9V-4M3 -9V-4M-6 -4H6V0A6 6 0 0 1 -6 0ZM0 6V10" fill="none" stroke-width="1.8"/>'};
+function flow(p){const PIPE=100,GAP=16,MIN=40,W=46,top=10,f=p.f,two=f.length>1;
+ let u=PIPE,l=0;if(two){u=Math.min(PIPE-MIN,Math.max(MIN,f[0][2]/(f[0][2]+f[1][2])*PIPE));l=PIPE-u}
+ const j=[top,top+u],a=[top-GAP/2,top+u+GAP/2],split=two&&f[0][0]===f[1][0],h=[u,l];
+ const node=(k,x,y,h)=>`<rect x="${x}" y="${y}" width="${W}" height="${h}" rx="8" fill="var(--node)"/><g transform="translate(${x+W/2} ${y+h/2})" stroke="var(--fg)" stroke-linecap="round" stroke-linejoin="round">${icon[k]}</g>`;
+ let s='';const id='f'+uid++;
+ s+=`<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" x2="94" y1="0" y2="0"><stop stop-color="var(--${p.c})" stop-opacity=".35"/><stop offset=".5" stop-color="var(--${p.c})" stop-opacity=".9"/><stop offset="1" stop-color="var(--${p.c})" stop-opacity=".35"/>${still?'<animateTransform attributeName="gradientTransform" type="translate" from="93 0" to="93 0" dur="1s"/>':'<animateTransform attributeName="gradientTransform" type="translate" from="-50 0" to="236 0" dur="1.6s" repeatCount="indefinite"/>'}</linearGradient></defs>`;
+ f.forEach((k,i)=>{const y0=two?(split?j:a)[i]:top,y1=two?(split?a:j)[i]:top,t=h[i],x0=W,x1=280-W,m=140;
+  s+=`<path d="M${x0} ${y0}C${m} ${y0} ${m} ${y1} ${x1} ${y1}V${y1+t}C${m} ${y1+t} ${m} ${y0+t} ${x0} ${y0+t}Z" fill="url(#${id})"/><text x="140" y="${(y0+y1+t)/2+4}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--lab)">${k[2].toFixed(1)} W</text>`});
+ if(!two)s+=node(f[0][0],0,top,PIPE)+node(f[0][1],280-W,top,PIPE);
+ else{const sh=split?f[0][0]:f[0][1],o=split?1:0;s+=node(sh,split?0:280-W,top,PIPE);f.forEach((k,i)=>s+=node(k[o],split?280-W:0,a[i],h[i]))}
+ return `<svg width="280" height="120" role="img" aria-label="${p.name}: ${f.map(k=>`${k[0]} to ${k[1]} ${k[2]} watts`).join(', ')}">${s}</svg>`}
+const spd=v=>{let u=0;while(v>=499.5&&u<2){v/=1000;u++}return Math.min(99,v<1&&u?1:Math.round(v))+'KMG'[u]}; // v in KB/s; two digits at most, no decimals
+const columns=()=>{const w=280/CORES.length;return `<svg width="280" height="40" role="img" aria-label="usage per core">${CORES.map((v,i)=>{let s='';const on=Math.max(1,Math.round(v*8));for(let k=0;k<8;k++)s+=`<rect x="${(i*w+2).toFixed(1)}" y="${35-k*5}" width="${(w-4).toFixed(1)}" height="4" rx="1" fill="var(--${k<on?(i<6?'teal':'orange'):'faint'})"/>`;return s}).join('')}</svg>`};
+const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const tab={
+cpu(){const c=H.cpu[N-1],sys=c*.3,e=avg(CORES.slice(0,6)),s=avg(CORES.slice(6));return `<div class="dash">${ring(pct(c),[[sys,'red'],[c-sys,'blue']])}${facts([[L.cpu+'°C','Temperature'],['2.31 GHz','Frequency'],['6h 4m','Uptime']])}</div>${sep('Usage history')}${area(H.cpu,70,'blue')}<div style="height:10px"></div>${columns()}${sep('Details')}${row('System',pct(sys),'red')}${row('User',pct(c)==='0%'?'0%':Math.round(c*100)-Math.round(sys*100)+'%','blue')}${row('Idle',100-Math.round(c*100)+'%','free')}${row('Efficiency cores',pct(e),'teal')}${row('Super cores',pct(s),'orange')}${sep('Frequency')}${row('All cores','2310 MHz')}${row('Efficiency cores','1720 MHz','teal')}${row('Super cores','3195 MHz','orange')}${sep('Average load')}<div class="blk"><div><b>1.99</b><span class="sm">1 minute</span></div><div><b>1.79</b><span class="sm">5 minutes</span></div><div><b>1.74</b><span class="sm">15 minutes</span></div></div>${sep('Top processes')}${procs([['WindowServer','24.1%'],['Terminal','10.0%'],['Code Helper (Renderer)','8.4%'],['Browser','6.2%'],['Browser Helper (GPU)','4.8%'],['Notification Center','2.5%'],['Activity Monitor','2.1%'],['Finder','0.3%']],'Usage')}`},
+gpu(){const g=H.gpu[N-1];return `<div class="dash">${ring(pct(g),[[g,'blue']])}${facts([['0%','ANE utilization'],['594.7 MB','Memory usage'],['59','FPS']])}</div>${sep('Usage history')}${area(H.gpu,90,'blue')}${sep('Memory usage history')}${area(H.mem,45,'blue')}${sep('Top processes')}${procs([['WindowServer','34.3%'],['Browser','2.1%'],['Dock','0.4%'],['Control Center','0.1%'],['loginwindow','0.0%'],['Siri','0.0%'],['Notification Center','0.0%'],['Finder','0.0%']],'Usage')}`},
+ram(){return `<div class="dash">${ring('66%',[[.498,'blue'],[.111,'orange'],[.052,'pink']])}${facts([['15.85 GB','Usage'],['17%','Memory pressure'],['490.4 MB','Swap']])}</div>${sep('Usage history')}${area(H.ram,90,'blue')}${sep('Details')}${row('Used','15.85 GB')}<div class="bar"><i style="width:49.8%;background:var(--blue)"></i><i style="width:11.1%;background:var(--orange)"></i><i style="width:5.2%;background:var(--pink)"></i></div>${row('App','11.95 GB','blue')}${row('Wired','2.66 GB','orange')}${row('Compressed','1.24 GB','pink')}${row('Free','8.15 GB','free')}${row('Memory pressure','Normal')}${sep('Top processes')}${procs([['WindowServer','860 MB'],['Browser','442 MB'],['Code Helper','428 MB'],['Code Helper (Renderer)','406 MB'],['Browser Helper (GPU)','393 MB'],['Browser Helper (Renderer)','390 MB'],['Terminal','342 MB'],['Code Helper (Plugin)','322 MB']],'Usage')}`},
+net(){const s=(c,a,v,k)=>`<div class="sp"><div class="a" style="color:var(--${c});background:color-mix(in srgb,var(--${c}) 14%,transparent)">${a}</div><div><b style="color:var(--${c})">${v<1000?v:(v/1000).toFixed(1)} <small>${v<1000?"KB/s":"MB/s"}</small></b><div class="sm">${k}</div></div></div>`;
+ let g='';for(let i=0;i<90;i++)g+=`<rect x="${(i%30)*9.4}" y="${(i/30|0)*10}" width="7.6" height="8" rx="1.5" fill="var(--${i===37?'free':i===52||i===53?'red':'green'})"/>`;
+ const n=[['Browser','6 KB/s','5 KB/s'],['mDNSResponder','1 KB/s','1 KB/s'],['Mail','1 KB/s','0 KB/s'],['rapportd','0 KB/s','0 KB/s'],['Code Helper (Plugin)','0 KB/s','0 KB/s'],['apsd','0 KB/s','0 KB/s'],['Terminal','0 KB/s','0 KB/s'],['Finder','0 KB/s','0 KB/s']];
+ return `<div class="dash"><div>${s('red','↑',L.up,'Upload')}${s('blue','↓',L.dn,'Download')}</div>${facts([['Online','Internet connection'],['35.3 ms','Latency'],['5.6 ms','Jitter']])}</div>${sep('Usage history')}<div style="position:relative">${area(H.up,44,'red')}${area(H.dn,44,'blue',1)}<span class="sm" style="position:absolute;left:2px;top:0">99 KB/s</span><span class="sm" style="position:absolute;left:2px;bottom:0">82 KB/s</span></div>${sep('Connectivity history')}<svg width="280" height="28" role="img" aria-label="connectivity history">${g}</svg>${sep('Details','<button aria-label="Reset totals" title="Reset totals">↻</button>')}${row('Total upload','1.2 GB','red')}${row('Total download','18.4 GB','blue')}${sep('Interface')}${row('Interface','Wi-Fi (en0)')}${row('Status','Up')}${row('Physical address','02:00:00:00:00:01')}${sep('Address','<button aria-label="Refresh address" title="Refresh">↻</button>')}${row('Local IP','192.0.2.10')}${row('Public IP','203.0.113.25 🇺🇸')}${row('Public IP','2001:db8::8c38:774f 🇺🇸','','long')}${sep('Top processes')}<div class="p n h"><i></i><span>Process</span><b title="Download"><i class="sw" style="background:var(--blue)"></i></b><b title="Upload"><i class="sw" style="background:var(--red)"></i></b></div>${n.map((r,i)=>`<div class="p n"><i class="ic" style="background:${COL[i]}"></i><span>${r[0]}</span><b>${r[1]}</b><b>${r[2]}</b></div>`).join('')}`},
+battery(){const p=P[S.power];let b='';for(let i=0;i<60;i++){const v=i<18?.62+i*.02:i<24?.98:.98-(i-24)*.006,c=i<18?'green':i<24?'blue':'yellow',h=78*v;b+=`<rect x="${i*4.67}" width="3.6" height="78" rx="1.5" fill="var(--faint)"/><rect x="${i*4.67}" y="${78-h}" width="3.6" height="${h}" rx="1.5" fill="var(--${c})"/>`}
+ return `${flow(p)}<div class="capn"><b>77%</b> · ${p.name}</div>${sep('Usage history')}<svg width="280" height="78" role="img" aria-label="battery level, last 12 hours">${b}</svg>${sep('Details')}${row('Source',p.src)}${row(...p.t)}${sep('Battery')}<div class="r" style="height:32px"><span><span class="sm">Max capacity</span><br><b>4443 mAh</b></span><span style="text-align:right"><span class="sm">Designed capacity</span><br><b>4629 mAh</b></span></div><div class="bar" style="height:5px;margin-top:4px"><i style="width:96%;background:var(--green)"></i></div>${row('Health','96%')}${row('Cycles','67')}${row('Temperature','30°C')}${row('Power',p.w)}${row('Current',p.a)}${row('Voltage','12.34 V')}${p.ad?sep('Power adapter')+row('Rating',p.ad[0])+row('Voltage',p.ad[1])+row('Current',p.ad[2]):''}${sep('Top processes')}${procs([['WindowServer','32.7'],['Browser','8.2'],['Activity Monitor','3.5'],['Terminal','3.3'],['sysmond','2.9'],['Code Helper (Renderer)','2.4'],['Mail','1.9'],['Finder','1.8']],'Energy')}`}};
+const win=t=>`<section class="win ${S.theme}" aria-label="${T.find(x=>x[0]===t)[1]}"><div class="hd"><span>CPU <i>${L.cpu}°</i></span><b>${T.find(x=>x[0]===t)[1]}</b><span>GPU <i>${L.gpuT}°</i></span></div><div class="tabs">${T.map(([k,n])=>`<button data-tab="${k}" class="${k===t?'on':''}">${n}</button>`).join('')}</div>${tab[t]()}</section>`;
+function bar(){const o=k=>S.view==='one'&&S.tab===k?'on':'';document.getElementById('item').innerHTML=
+`<div class="cg nr"><button data-seg="net" class="${o('net')}" aria-label="Upload ${spd(L.up)}, download ${spd(L.dn)}">${spd(L.up)}${spd(L.dn)}</button><button data-seg="ram" class="${o('ram')}" aria-label="RAM usage">R66%</button></div><div class="cg"><button data-seg="cpu" class="${o('cpu')}" aria-label="CPU usage">C${pct(H.cpu[N-1])}</button><button data-seg="gpu" class="${o('gpu')}" aria-label="GPU usage">G${pct(H.gpu[N-1])}</button></div><div class="tp"><button data-seg="cpu" aria-label="CPU temperature">${L.cpu}°</button><button data-seg="gpu" aria-label="GPU temperature">${L.gpuT}°</button></div><button data-seg="battery" class="${o('battery')}" aria-label="Battery 77%"><span class="pill" style="background:var(--${P[S.power].pill})">77</span></button>`;
+ const n=document.querySelector("#item .nr");netW.push(n.offsetWidth);if(netW.length>5)netW.shift();n.style.minWidth=Math.max(...netW)+"px"}
+function draw(){uid=0;bar();const s=document.getElementById('stage');s.className=S.view==='all'?'all':'';s.innerHTML=S.view==='all'?T.map(t=>win(t[0])).join(''):S.tab?win(S.tab):'';
+ document.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>{const on=S[g.dataset.k]===b.dataset.v;b.className=on?'on':'';b.setAttribute('aria-pressed',on)}))}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const g=b.closest('.seg');
+ if(g){S[g.dataset.k]=b.dataset.v;if(g.dataset.k==='power'&&S.view==='one')S.tab='battery'}else if(b.dataset.tab){S.view='one';S.tab=b.dataset.tab}else if(b.dataset.seg){const k=b.dataset.seg;S.tab=S.view==='one'&&S.tab===k?'':k;S.view='one'}else return;draw()});
+setInterval(()=>{const r=Math.random;for(const k in H)H[k].shift();H.cpu.push(.34+r()*.1);H.gpu.push(.16+r()*.08);CORES.forEach((_,i)=>CORES[i]=(i<6?.15:.4)+r()*.35);H.mem.push(.68+r()*.12);H.ram.push(.655+r()*.015);H.up.push(r()<.1?r():r()*.04);H.dn.push(r()<.12?r():r()*.05);L.cpu=30+(r()*3|0);L.gpuT=30+(r()*2|0);L.up=1+(r()*12|0);L.dn=r()<.2?1200+(r()*3000|0):1+(r()*14|0);
+ bar();const a=document.activeElement;if(a&&a.closest('#stage'))return;if(S.view==='one'&&S.tab!=='battery'||S.view==='all')draw();else document.querySelectorAll('.hd i').forEach((x,i)=>x.textContent=(i%2?L.gpuT:L.cpu)+'°')},2000);
+draw();
+</script></body></html>
