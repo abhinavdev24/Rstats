@@ -5,6 +5,8 @@ use crate::sys::*;
 use core::ffi::c_void;
 
 const ADDRESS: [u8; 4] = [1, 1, 1, 1];
+/// Seconds to wait for a reply.
+const PATIENCE: f64 = 1.5;
 /// Marks our packets, next to the sequence number.
 const MARK: [u8; 8] = *b"rstats\0\0";
 
@@ -80,6 +82,9 @@ impl Ping {
     /// Sends the next ping. An unanswered one counts as offline, unless `busy` says that data is
     /// still coming in: some networks block pings.
     pub fn send(&mut self, busy: bool) {
+        if self.sent > 0.0 && clock() - self.sent < PATIENCE {
+            return;
+        }
         if self.sent > 0.0 {
             self.online = Some(busy);
             self.latency = None;

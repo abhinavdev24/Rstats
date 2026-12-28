@@ -10,6 +10,12 @@ mod hooks {
     pub fn dark() -> Option<bool> {
         None
     }
+    pub fn room() -> Option<f64> {
+        None
+    }
+    pub fn limit() -> Option<f64> {
+        None
+    }
     pub fn opened() {}
     pub fn trimmed(_: f64) {}
     pub fn demo(s: Snapshot) -> Snapshot {
@@ -35,6 +41,18 @@ mod hooks {
     pub fn dark() -> Option<bool> {
         let look = env(c"RS_LOOK");
         (!look.is_null()).then(|| unsafe { *look } as u8 == b'd')
+    }
+    fn number(name: &CStr) -> Option<f64> {
+        let v = env(name);
+        (!v.is_null()).then(|| unsafe { atof(v) })
+    }
+    /// RS_ROOM=points: act as if the screen were this high.
+    pub fn room() -> Option<f64> {
+        number(c"RS_ROOM")
+    }
+    /// RS_LIMIT=MB: start a new window above this footprint.
+    pub fn limit() -> Option<f64> {
+        number(c"RS_LIMIT").map(|mb| mb * 1048576.0)
     }
     /// RS_PNG=file: save a picture of the window after 5 seconds, then exit.
     pub fn opened() {

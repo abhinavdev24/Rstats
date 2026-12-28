@@ -17,6 +17,7 @@ mod window;
 
 use crate::draw::{set_dark, weight, Align, Tone};
 use crate::history::{self, Record};
+use crate::read::procs::ROWS;
 use crate::read::{footprint, tool};
 use crate::{fmt, msg, slim, sys::*};
 use core::ffi::c_void;
@@ -310,7 +311,7 @@ extern "C" fn trim(_: Id, _: Sel, _: Id) {
     debug::trimmed(used);
     // Frameworks may hold on to memory that belonged to earlier tabs. Starting again frees it.
     // A window that has not changed tabs yet would only end up here again, so it stays.
-    if used > LIMIT && ui().changes > 0 && !debug::stays_open() {
+    if used > debug::limit().unwrap_or(LIMIT) && ui().changes > 0 && !debug::stays_open() {
         exit(REOPEN);
     }
 }
@@ -355,14 +356,23 @@ fn redraw() {
         if let Some(icons) = u.tab.icons() {
             icons.update(tab::list(u.which));
         }
-        let inner = HEADER + u.tab.height();
+        let full = HEADER + u.tab.height();
+        let excess = full + 2.0 * PAD - debug::room().unwrap_or(window::room());
+        let hidden_rows = ((excess / page::ROW + 0.999).max(0.0) as usize).min(ROWS);
+        let inner = full - hidden_rows as f64 * page::ROW;
         if inner + 2.0 * PAD != u.height {
             window::fit(inner + 2.0 * PAD);
             msg![u.sheet, c"setFrame:", rect(PAD, PAD, INNER, inner) => Rect; ()];
         }
         let canvas = window::canvas(INNER, inner, false);
-        let mut page =
-            Page { canvas: &canvas, record: &u.record, y: 0.0, height: inner, shapes: [null_mut(); COLORS] };
+        let mut page = Page {
+            canvas: &canvas,
+            record: &u.record,
+            y: 0.0,
+            height: inner,
+            hidden_rows,
+            shapes: [null_mut(); COLORS],
+        };
         u.hit_count = 0;
         draw_header(&mut page);
         u.tab.draw(&mut page);

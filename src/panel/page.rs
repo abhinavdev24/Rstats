@@ -71,6 +71,8 @@ pub struct Page<'a> {
     /// Top of the next part.
     pub y: f64,
     pub height: f64,
+    /// Processes to leave out, so that the window fits on a small screen.
+    pub hidden_rows: usize,
     /// Shapes of each colour, created when first used.
     pub shapes: [Id; COLORS],
 }
@@ -206,7 +208,8 @@ impl Page<'_> {
         }
         self.y += ROW;
         icons.place(self.y, self.height);
-        for (i, row) in top.rows[..top.len].iter().enumerate() {
+        let rows = ROWS - self.hidden_rows;
+        for (i, row) in top.rows[..top.len.min(rows)].iter().enumerate() {
             let y = self.y + (i as f64 + 0.5) * ROW;
             if !icons.has(i, row.pid) {
                 self.canvas.fill(rect(3.0, y - 6.5, 13.0, 13.0), 3.0, Tone::Rest.ink());
@@ -226,7 +229,7 @@ impl Page<'_> {
                 value(row.value, INNER - 3.0);
             }
         }
-        self.y += ROWS as f64 * ROW;
+        self.y += rows as f64 * ROW;
     }
 }
 
@@ -322,6 +325,8 @@ impl Icons {
         self.found[i] && self.shown[i] == pid
     }
     fn place(&self, y: f64, height: f64) {
+        // Rows that are left out would be below the page.
+        msg![ui().sheet, c"setMasksToBounds:", true => bool; ()];
         let h = ROWS as f64 * ROW;
         msg![self.layer, c"setFrame:", rect(1.5, height - y - h, ICON, h) => Rect; ()];
     }

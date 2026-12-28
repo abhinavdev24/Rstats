@@ -127,22 +127,21 @@ pub fn spoken() -> Buf {
 /// a change, so the look that no menu bar uses costs nothing.
 pub fn picture(dark: bool) -> Id {
     struct Look {
-        /// They take turns, so that the one on screen is never drawn on.
-        surfaces: [Surface; 2],
-        current: usize,
+        surface: Surface,
         contents: Id,
         version: u32,
     }
-    const NEW: Look =
-        Look { surfaces: [Surface::NONE, Surface::NONE], current: 0, contents: NIL, version: 0 };
+    const NEW: Look = Look { surface: Surface::NONE, contents: NIL, version: 0 };
     static mut LOOKS: [Look; 2] = [NEW; 2];
     let version = state().version;
     let look = unsafe { &mut (*addr_of_mut!(LOOKS))[dark as usize] };
     if look.version != version {
         look.version = version;
-        look.current ^= 1;
+        // A new surface each time: drawing on the one on screen would flicker, and keeping a
+        // second one would take 64 KB. The window server lets go of the old one by itself.
+        look.surface = Surface::NONE;
         let ink = if dark { WHITE } else { Ink::Rgb(0.1, 0.1, 0.1) };
-        look.contents = look.surfaces[look.current].draw(width(), HEIGHT, SCALE, true, |c| paint(c, ink));
+        look.contents = look.surface.draw(width(), HEIGHT, SCALE, true, |c| paint(c, ink));
     }
     look.contents
 }

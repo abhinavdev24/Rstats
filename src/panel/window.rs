@@ -63,16 +63,37 @@ pub fn fit(height: f64) {
     msg![u.window, c"invalidateShadow"; ()];
 }
 
+/// Height available between the icon and the bottom of its screen.
+pub fn room() -> f64 {
+    let icon = ui().icon;
+    let mut room = 2000.0;
+    screens(|f| {
+        if contains(f, icon.x + icon.w / 2.0, icon.y) {
+            room = icon.y - f.y - TIP.h - SCREEN_MARGIN;
+        }
+    });
+    room
+}
+
+fn screens(mut f: impl FnMut(Rect)) {
+    let all = shared(c"NSScreen", c"screens");
+    for i in 0..msg![all, c"count"; usize] {
+        f(msg![msg![all, c"objectAtIndex:", i => usize; Id], c"frame"; Rect]);
+    }
+}
+fn contains(f: Rect, x: f64, y: f64) -> bool {
+    x >= f.x && x < f.x + f.w && y >= f.y && y < f.y + f.h
+}
+
 /// Limits the window's left edge `x` to the screen that contains (`icon_x`, `icon_y`).
 fn keep_on_screen(x: f64, icon_x: f64, icon_y: f64) -> f64 {
-    let screens = shared(c"NSScreen", c"screens");
-    for i in 0..msg![screens, c"count"; usize] {
-        let f = msg![msg![screens, c"objectAtIndex:", i => usize; Id], c"frame"; Rect];
-        if icon_x >= f.x && icon_x < f.x + f.w && icon_y >= f.y && icon_y < f.y + f.h {
-            return x.min(f.x + f.w - WIDTH - SCREEN_MARGIN).max(f.x + SCREEN_MARGIN);
+    let mut kept = x;
+    screens(|f| {
+        if contains(f, icon_x, icon_y) {
+            kept = x.min(f.x + f.w - WIDTH - SCREEN_MARGIN).max(f.x + SCREEN_MARGIN);
         }
-    }
-    x
+    });
+    kept
 }
 
 /// A new layer in the window. Higher `z` is nearer the front.

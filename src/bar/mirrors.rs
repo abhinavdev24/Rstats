@@ -109,6 +109,15 @@ fn update(view: Id) {
     // Every space can have a light or a dark menu bar, depending on its wallpaper.
     let look = msg![msg![view, c"effectiveAppearance"; Id], c"name"; Id];
     let dark = msg![look, c"containsString:", ns(c"Dark".as_ptr()) => Id; bool];
+    #[cfg(debug_assertions)] // RS_LOOK=light or dark
+    let dark = unsafe {
+        let look = getenv(c"RS_LOOK".as_ptr());
+        if look.is_null() {
+            dark
+        } else {
+            *look as u8 == b'd'
+        }
+    };
     let picture = icon::picture(dark);
     if msg![ours, c"contents"; Id] != picture {
         msg![ours, c"setContents:", picture => Id; ()];
