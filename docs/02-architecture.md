@@ -3,14 +3,14 @@
 ## Processes
 
 ```
-rstats                              menu bar process: always running
+Rstats                              menu bar process: always running
  │   samples totals every 2 s, writes history, owns the icon
- ├─ rstats --panel TAB X Y W H      the window: only while open
+ ├─ Rstats --panel TAB X Y W H      the window: only while open
  │    ├─ top      RAM and Battery tabs, every 10 s, under 2 s each
  │    ├─ ps       CPU tab, every 2 s
  │    ├─ nettop   Network tab, every 2 s
  │    └─ curl     Network tab, once per opening and on refresh
- └─ rstats --menu X Y W H           the right-click menu: only while open
+ └─ Rstats --menu X Y W H           the right-click menu: only while open
 ```
 
 This is PowerFlow's design, plus two things it did not need: a sampling timer and shared history.
@@ -67,7 +67,7 @@ bar. This Mac has ten of them. Two things follow:
   only into the item's own button would leave old values on screen.
 - **AppKit gives every mirror its own bitmaps**, about 1.6 MB in total, and redraws them all each time.
 
-rstats therefore puts one shared bitmap (an IOSurface) into the button and all mirrors, in
+Rstats therefore puts one shared bitmap (an IOSurface) into the button and all mirrors, in
 [`bar/mirrors.rs`](../src/bar/mirrors.rs). Each mirror gets the light or the dark version, whichever its menu bar needs.
 AppKit's own pictures are hidden, and it is stopped from making new ones.
 

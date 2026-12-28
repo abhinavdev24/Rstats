@@ -65,10 +65,10 @@ the lists come from [`values.swift`](https://github.com/exelban/stats/blob/maste
 | Network | `/usr/bin/nettop -P -L 1 -n`: change in bytes | 2 s | under 0.01 s, 3 MB |
 | Battery | `/usr/bin/top -l 2 -o power` | 10 s | 1.8 s, 5 MB |
 
-Names from `top` are cut at 16 characters ("Code Helper (Ren"). rstats looks up the full name by
+Names from `top` are cut at 16 characters ("Code Helper (Ren"). Rstats looks up the full name by
 process ID, which fixes the cut-off names seen in Stats.
 
-macOS refuses to start `ps` and `top` from a sandbox, and rstats uses one to
+macOS refuses to start `ps` and `top` from a sandbox, and Rstats uses one to
 [block the GPU driver](04-memory-and-cpu.md#kept-from-powerflow). Its rule therefore lets these two out.
 
 ### Why Apple's tools are needed
@@ -86,7 +86,7 @@ seconds, and only in the two tabs that need it.
 
 ## Privacy
 
-rstats sends no usage data. Only these requests leave the Mac,
+Rstats sends no usage data. Only these requests leave the Mac,
 and none are made while the window is closed:
 
 | Request | When |
@@ -94,4 +94,4 @@ and none are made while the window is closed:
 | Ping to `1.1.1.1` (Cloudflare) | every 2 s, only while the Network tab is open |
 | Public IP lookup at `1.1.1.1` | when the Network tab opens, at most every 10 minutes, and on refresh |
 
-Stats sends its lookup to its developer's own server, `ip.mac-stats.com`. rstats should not depend on that.
+Stats sends its lookup to its developer's own server, `ip.mac-stats.com`. Rstats should not depend on that.

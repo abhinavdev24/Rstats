@@ -10,7 +10,7 @@ pub use objc::*;
 use core::ffi::{c_char, c_void};
 
 #[cfg(not(target_arch = "aarch64"))]
-compile_error!("rstats supports Apple Silicon only (objc_msgSend struct returns differ on x86_64)");
+compile_error!("Rstats supports Apple Silicon only (objc_msgSend struct returns differ on x86_64)");
 
 /// An Objective-C object, or a CoreGraphics object that this code treats like one.
 pub type Id = *mut c_void;

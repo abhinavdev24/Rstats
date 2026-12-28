@@ -30,7 +30,7 @@ So **only compare versions that run at the same moment**. Measured that way in t
 
 Test apps that only create an empty menu bar item or an empty window, with the same settings:
 
-| | Empty app | rstats | Added |
+| | Empty app | Rstats | Added |
 |---|---|---|---|
 | Menu bar item | 6.1 MB | 6.5 MB | 0.4 MB |
 | Window | 5.2 MB | 6.1–6.3 MB | 0.9–1.1 MB |
@@ -38,7 +38,7 @@ Test apps that only create an empty menu bar item or an empty window, with the s
 What is left belongs to AppKit. Going lower would mean not using AppKit, and macOS offers no other
 way to add a menu bar item.
 
-## What helped in rstats
+## What helped in Rstats
 
 | Change | Saved | Where |
 |---|---|---|
@@ -107,11 +107,11 @@ This depends on the allocator settings. With the default allocator, the first IO
 ## How to measure
 
 ```bash
-open rstats.app                          # never the bare binary: it misses the allocator settings
-footprint -p $(pgrep -o -x rstats)       # menu bar process
-footprint -p $(pgrep -n -x rstats)       # window process, while open
+open Rstats.app                          # never the bare binary: it misses the allocator settings
+footprint -p $(pgrep -o -x Rstats)       # menu bar process
+footprint -p $(pgrep -n -x Rstats)       # window process, while open
 vmmap --summary <pid>                    # includes the peak
-ps -o time=,etime= -p $(pgrep -o -x rstats)
+ps -o time=,etime= -p $(pgrep -o -x Rstats)
 ```
 
 Use the median of three or more launches.

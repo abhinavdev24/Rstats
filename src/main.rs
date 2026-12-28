@@ -1,4 +1,4 @@
-//! rstats: a CPU, GPU, RAM, network and battery monitor in dependency-free Rust.
+//! Rstats: a CPU, GPU, RAM, network and battery monitor in dependency-free Rust.
 //!
 //! One binary, three roles. The menu bar process (`bar`) samples totals and owns the icon.
 //! Clicking it starts this binary again as the window (`panel`) or the right-click menu, which
@@ -34,7 +34,7 @@ fn panic(_info: &core::panic::PanicInfo) -> ! {
     }
 }
 
-/// Usage: `rstats`, or `rstats --panel|--menu TAB X Y WIDTH HEIGHT` with the icon's position.
+/// Usage: `Rstats`, or `Rstats --panel|--menu TAB X Y WIDTH HEIGHT` with the icon's position.
 #[cfg_attr(not(test), no_mangle)]
 extern "C" fn main(argc: c_int, argv: *const *const c_char) -> c_int {
     unsafe {

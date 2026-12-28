@@ -113,7 +113,7 @@ pub fn update(r: &Reading) -> bool {
 
 /// Accessible description of what is shown.
 pub fn spoken() -> Buf {
-    let Some(s) = state().shown else { return fmt!(c"rstats") };
+    let Some(s) = state().shown else { return fmt!(c"Rstats") };
     fmt!(
         c"CPU %d%%, GPU %d%%, memory %d%%, battery %d%%",
         s.cpu as i32,

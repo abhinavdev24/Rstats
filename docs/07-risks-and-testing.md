@@ -68,7 +68,7 @@ Debug builds only, following PowerFlow:
 | `RS_HISTORY=test.bin` | uses another history file |
 
 ```bash
-./bundle.sh --debug && open --env RS_AWAKE=1 rstats.app
+./bundle.sh --debug && open --env RS_AWAKE=1 Rstats.app
 RS_DEMO=c RS_STAY=1 RS_PNG=charging.png target/debug/rstats --panel 4 1100 1080 120 24
 ```
 
@@ -76,7 +76,7 @@ The number after `--panel` is the tab, from 0 (CPU) to 4 (Battery), followed by 
 
 ## Checks by hand
 
-- Always start with `open rstats.app`. Some problems never appear when started from a terminal.
+- Always start with `open Rstats.app`. Some problems never appear when started from a terminal.
 - Light and dark mode, light and dark wallpaper, two displays, a full-screen app, a notch with a full menu bar.
 - Sleep and wake, plugging in, changing networks, quitting while the window is open.
 - Quit PowerFlow and Stats before measuring total CPU, and keep Stats for comparing values.

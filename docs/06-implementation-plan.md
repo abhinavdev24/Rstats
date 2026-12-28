@@ -15,7 +15,7 @@ Settle the largest unknown first: a menu bar process that redraws regularly.
 - [x] Find which segment was clicked, and which line of it
 - [x] Compare `setImage:` with setting a layer's contents, for both memory and CPU
 
-**Pass:** 9 MB or less after 1 hour, less than 1% CPU, icon appears with `open rstats.app`.
+**Pass:** 9 MB or less after 1 hour, less than 1% CPU, icon appears with `open Rstats.app`.
 
 **Result:** 6.5 MB. `setImage:` took about 20 ms per redraw, a layer about 5 ms with
 sampling included, so the item uses a layer. Finding

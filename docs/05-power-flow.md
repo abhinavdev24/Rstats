@@ -52,9 +52,9 @@ Taken from PowerFlow's [`ribbons.rs`](https://github.com/abhinavdev24/PowerFlow/
 
 - Each ribbon is a gradient layer behind a ribbon-shaped mask, with a small label on top.
 - The animation shifts the gradient's colour positions over 1.6 seconds, repeating at 15–30 frames per second.
-- The window server runs it, so rstats does no work per frame.
+- The window server runs it, so Rstats does no work per frame.
 - Boxes and icons are part of the gray bitmap. Only a box's outer corners are round, so the ribbon joins it in a straight seam.
 - The charger box shows its rating below the bolt.
 - In the dark look, everything that does not move is identical to PowerFlow, pixel for pixel.
-- PowerFlow has no light look. On rstats' white background, text and icons are dark and the boxes light gray.
+- PowerFlow has no light look. On Rstats' white background, text and icons are dark and the boxes light gray.
 - With **Reduce motion** turned on in System Settings, the gradient stays still.

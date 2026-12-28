@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/images/icon.png" width="112" alt="rstats icon">
+<img src="docs/images/icon.png" width="112" alt="Rstats icon">
 
-# rstats
+# Rstats
 
 **A tiny macOS menu bar monitor for CPU, GPU, RAM, network and battery.**<br>
 Pure Rust, no dependencies, under 10 MB of RAM.
@@ -19,15 +19,15 @@ Pure Rust, no dependencies, under 10 MB of RAM.
 
 ## Why
 
-[Stats](https://github.com/exelban/stats) is a great monitor, but it used 207 MB on my Mac. rstats shows
+[Stats](https://github.com/exelban/stats) is a great monitor, but it used 207 MB on my Mac. Rstats shows
 what I look at every day in a small fraction of that.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/chart-memory-dark.svg">
-  <img src="docs/images/chart-memory-light.svg" alt="Memory use: Stats 207 MB, rstats 12.8 MB with its window open and 6.5 MB with it closed">
+  <img src="docs/images/chart-memory-light.svg" alt="Memory use: Stats 207 MB, Rstats 12.8 MB with its window open and 6.5 MB with it closed">
 </picture>
 
-With the window closed, rstats uses 6.5 to 8.8 MB, depending on what macOS is doing with the menu bar, and about
+With the window closed, Rstats uses 6.5 to 8.8 MB, depending on what macOS is doing with the menu bar, and about
 0.3% CPU.
 
 ## What it shows
@@ -70,10 +70,10 @@ You need an Apple Silicon Mac with macOS 14 or later, [Rust](https://rustup.rs),
 git clone https://github.com/abhinavdev24/rstats.git
 cd rstats
 ./bundle.sh
-open rstats.app
+open Rstats.app
 ```
 
-Move `rstats.app` to Applications if you want to keep it. Right-click the menu bar item for **Start at Login**
+Move `Rstats.app` to Applications if you want to keep it. Right-click the menu bar item for **Start at Login**
 and **Quit**.
 
 Always start the app, not the bare binary: its `Info.plist` carries the memory settings.

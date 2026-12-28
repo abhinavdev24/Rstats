@@ -33,7 +33,7 @@ pub fn show(icon: Rect) {
     let on = msg![login_item(), c"status"; isize] == ENABLED;
     msg![login, c"setState:", on as isize => isize; ()];
     msg![menu, c"addItem:", shared(c"NSMenuItem", c"separatorItem") => Id; ()];
-    add(c"Quit rstats".as_ptr(), c"quit:", c"q".as_ptr());
+    add(c"Quit Rstats".as_ptr(), c"quit:", c"q".as_ptr());
     msg![menu, c"popUpMenuPositioningItem:atLocation:inView:", NIL => Id,
         Point { x: icon.x, y: icon.y - 5.0 } => Point, NIL => Id; bool];
 }

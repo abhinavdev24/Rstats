@@ -1,14 +1,14 @@
 #!/bin/bash
-# Builds rstats.app. Pass --debug to include the test hooks.
+# Builds Rstats.app. Pass --debug to include the test hooks.
 set -euo pipefail
 cd "$(dirname "$0")"
 
 if [ "${1:-}" = "--debug" ]; then cargo build; BIN=target/debug/rstats; else cargo build --release; BIN=target/release/rstats; fi
 
-APP="rstats.app"
+APP="Rstats.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN" "$APP/Contents/MacOS/rstats"
+cp "$BIN" "$APP/Contents/MacOS/Rstats"
 [ -f assets/AppIcon.icns ] && cp assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
 cat > "$APP/Contents/Info.plist" <<'EOF'
@@ -16,11 +16,11 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleName</key><string>rstats</string>
+    <key>CFBundleName</key><string>Rstats</string>
     <key>CFBundleIdentifier</key><string>com.local.rstats</string>
     <key>CFBundleVersion</key><string>0.1</string>
     <key>CFBundleShortVersionString</key><string>0.1</string>
-    <key>CFBundleExecutable</key><string>rstats</string>
+    <key>CFBundleExecutable</key><string>Rstats</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>

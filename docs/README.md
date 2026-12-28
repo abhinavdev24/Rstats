@@ -1,6 +1,6 @@
-# rstats documentation
+# Rstats documentation
 
-rstats is a macOS menu bar monitor for **CPU, GPU, RAM, Network and Battery**, written in Rust
+Rstats is a macOS menu bar monitor for **CPU, GPU, RAM, Network and Battery**, written in Rust
 with no crates. It takes its features from [Stats](https://github.com/exelban/stats) and its memory
 strategy from [PowerFlow](https://github.com/abhinavdev24/PowerFlow/blob/main/docs/memory.md).
 
@@ -13,9 +13,9 @@ Physical footprint, measured on an M5 Mac with 24 GB and macOS 27.3.1 on 2026-12
 | Window closed | 9 MB | **6.5 MB**, [at times up to 8.8 MB](04-memory-and-cpu.md#the-figures-move-by-about-2-mb) |
 | Window process, any tab | 10 MB | **6.0–6.5 MB** |
 | Both, window open | 19 MB | **12.8 MB** |
-| Stats, as configured on the same Mac | – | 207 MB, including modules rstats does not have |
+| Stats, as configured on the same Mac | – | 207 MB, including modules Rstats does not have |
 
-An app with an empty menu bar item needs 6.1 MB, and one with an empty window 5.2 MB. rstats
+An app with an empty menu bar item needs 6.1 MB, and one with an empty window 5.2 MB. Rstats
 adds less than 1 MB to each. See [Memory and CPU](04-memory-and-cpu.md).
 
 ## Read in this order
@@ -42,5 +42,5 @@ adds less than 1 MB to each. See [Memory and CPU](04-memory-and-cpu.md).
 | `no_std`, no crates, no Swift | same as PowerFlow, whose binary is 90 KB |
 | `ps`, `top`, `nettop` and `curl` run briefly for a few readings | [a normal app may not take these itself](03-data-sources.md#why-apples-tools-are-needed) |
 
-"Purely Rust" means all of rstats' own code. It still calls Apple's frameworks (AppKit,
+"Purely Rust" means all of Rstats' own code. It still calls Apple's frameworks (AppKit,
 CoreGraphics, IOKit) and those four tools, which come with macOS.
