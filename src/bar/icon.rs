@@ -1,0 +1,240 @@
+//! The menu bar image: three two-line columns and a battery.
+//!
+//! ```text
+//! 10K4M   C40%  31°   [78]
+//! R49%    G20%  32°
+//! ```
+
+use super::Reading;
+use crate::draw::surface::Surface;
+use crate::draw::{icons, weight, Align, Canvas, Ink, Line, WHITE};
+use crate::format::{round, short_speed};
+use crate::{fmt, msg, sys::*};
+use core::ptr::addr_of_mut;
+
+// Sizes in points.
+pub const HEIGHT: f64 = 22.0;
+/// Vertical middle of each text line.
+const LINES: [f64; 2] = [5.5, 16.5];
+/// Space on each side of a column.
+const PAD: f64 = 4.0;
+const FONT: f64 = 10.0;
+const BODY_HEIGHT: f64 = 14.0;
+const BOLT_WIDTH: f64 = 8.0;
+const COLUMNS: usize = 3;
+
+/// The texts on screen, as one comparable value: nothing is redrawn while it stays the same.
+#[derive(Clone, Copy, PartialEq)]
+struct Shown {
+    up: (i32, char),
+    down: (i32, char),
+    ram: i64,
+    cpu: i64,
+    gpu: i64,
+    cpu_temp: i64,
+    gpu_temp: i64,
+    percent: i32,
+    charging: bool,
+    external: bool,
+}
+
+struct State {
+    shown: Option<Shown>,
+    /// Width of each column, without padding.
+    widths: [f64; COLUMNS],
+    /// Redraws left before a column may shrink again.
+    hold: [u8; COLUMNS],
+    battery: f64,
+}
+static mut STATE: State =
+    State { shown: None, widths: [0.0; COLUMNS], hold: [0; COLUMNS], battery: 0.0 };
+
+fn state() -> &'static mut State {
+    unsafe { &mut *addr_of_mut!(STATE) }
+}
+
+/// The part of the icon at a point.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Part {
+    Network,
+    Ram,
+    Cpu,
+    Gpu,
+    Battery,
+}
+
+fn percent(v: f64) -> i64 {
+    round(v * 100.0).clamp(0, 100)
+}
+
+/// Takes in a new reading. Returns whether the icon looks different now.
+pub fn update(r: &Reading) -> bool {
+    let new = Shown {
+        up: short_speed(r.up),
+        down: short_speed(r.down),
+        ram: percent(r.ram),
+        cpu: percent(r.cpu),
+        gpu: percent(r.gpu),
+        cpu_temp: round(r.cpu_temp),
+        gpu_temp: round(r.gpu_temp),
+        percent: r.percent.clamp(0, 100),
+        charging: r.charging,
+        external: r.external,
+    };
+    let s = state();
+    if s.shown == Some(new) {
+        return false;
+    }
+    s.shown = Some(new);
+
+    // A column grows at once, but shrinks only after five narrower redraws in a row,
+    // so that its neighbours do not jump around.
+    for i in 0..COLUMNS {
+        let [a, b] = [0, 1].map(|line| text(&new, i, line, WHITE).width);
+        let want = a.max(b);
+        if want >= s.widths[i] {
+            (s.widths[i], s.hold[i]) = (want, 5);
+        } else if s.hold[i] > 0 {
+            s.hold[i] -= 1;
+        } else {
+            s.widths[i] = want;
+        }
+    }
+    s.battery = battery_label(&new).width + 8.0 + if new.charging { BOLT_WIDTH } else { 0.0 };
+
+    true
+}
+
+/// Accessible description of what is shown.
+pub fn spoken() -> Buf {
+    let Some(s) = state().shown else { return fmt!(c"rstats") };
+    fmt!(
+        c"CPU %d%%, GPU %d%%, memory %d%%, battery %d%%",
+        s.cpu as i32,
+        s.gpu as i32,
+        s.ram as i32,
+        s.percent
+    )
+}
+
+/// Draws the icon and returns it as layer contents. `dark` is the menu bar's appearance.
+pub fn draw(scale: f64, dark: bool) -> Id {
+    // Two surfaces take turns, so the one on screen is never drawn on.
+    static mut SURFACES: [Surface; 2] = [Surface::NONE, Surface::NONE];
+    static mut NEXT: usize = 0;
+    let ink = if dark { WHITE } else { Ink::Gray(0.0, 0.85) };
+    unsafe {
+        NEXT ^= 1;
+        let surface = &mut *addr_of_mut!(SURFACES[NEXT]);
+        surface.draw(width(), HEIGHT, scale, true, |c| paint(c, ink))
+    }
+}
+
+fn columns_width(s: &State) -> f64 {
+    s.widths.iter().map(|w| w + 2.0 * PAD).sum()
+}
+
+/// What is at (`x`, `y`) in the icon, with `y` down from the top.
+pub fn part_at(x: f64, y: f64) -> Part {
+    let s = state();
+    let top = y < HEIGHT / 2.0;
+    let mut right = 0.0;
+    for (i, w) in s.widths.iter().enumerate() {
+        right += w + 2.0 * PAD;
+        if x < right {
+            return match (i, top) {
+                (0, true) => Part::Network,
+                (0, false) => Part::Ram,
+                (_, true) => Part::Cpu,
+                (_, false) => Part::Gpu,
+            };
+        }
+    }
+    Part::Battery
+}
+
+/// Width of the whole icon.
+pub fn width() -> f64 {
+    let s = state();
+    columns_width(s) + PAD + s.battery + 3.0
+}
+
+fn font(size: f64, weight: f64) -> Id {
+    msg![cls(c"NSFont"), c"monospacedDigitSystemFontOfSize:weight:", size => f64, weight => f64; Id]
+}
+
+/// A temperature that could not be read is stored as 0.
+fn degrees(t: i64) -> Buf {
+    if t > 0 {
+        fmt!(c"%d°", t as i32)
+    } else {
+        fmt!(c"–")
+    }
+}
+
+fn text(s: &Shown, column: usize, line: usize, ink: Ink) -> Line {
+    let t = match (column, line) {
+        (0, 0) => fmt!(c"%d%c%d%c", s.up.0, s.up.1 as i32, s.down.0, s.down.1 as i32),
+        (0, _) => fmt!(c"R%d%%", s.ram as i32),
+        (1, 0) => fmt!(c"C%d%%", s.cpu as i32),
+        (1, _) => fmt!(c"G%d%%", s.gpu as i32),
+        (_, 0) => degrees(s.cpu_temp),
+        (_, _) => degrees(s.gpu_temp),
+    };
+    Line::new(t.p(), font(FONT, weight::MEDIUM), ink)
+}
+
+fn battery_label(s: &Shown) -> Line {
+    Line::new(fmt!(c"%d", s.percent).p(), font(FONT, weight::BOLD), WHITE)
+}
+
+fn paint(c: &Canvas, ink: Ink) {
+    let s = state();
+    let Some(shown) = s.shown else { return };
+    let mut x = 0.0;
+    for (i, w) in s.widths.iter().enumerate() {
+        for (line, y) in LINES.iter().enumerate() {
+            c.line(&text(&shown, i, line, ink), x + PAD, *y, Align::Left);
+        }
+        x += w + 2.0 * PAD;
+    }
+
+    // Green while charging, blue on the adapter, yellow on battery: the same as in the window.
+    let name = match (shown.charging, shown.external) {
+        (true, _) => c"systemGreenColor",
+        (false, true) => c"systemBlueColor",
+        (false, false) => c"systemYellowColor",
+    };
+    let color = Ink::Cg(msg![shared(c"NSColor", name), c"CGColor"; Id]);
+    let body = rect(x + PAD, (HEIGHT - BODY_HEIGHT) / 2.0, s.battery, BODY_HEIGHT);
+    c.fill(body, 5.0, color);
+    c.outline(rect(body.x + 0.5, body.y + 0.5, body.w - 1.0, body.h - 1.0), 4.5, 1.0, WHITE);
+    c.fill(rect(body.x + body.w + 1.0, HEIGHT / 2.0 - 2.5, 2.0, 5.0), 1.0, color);
+    let label = battery_label(&shown);
+    c.line(&label, body.x + 4.0, HEIGHT / 2.0, Align::Left);
+    if shown.charging {
+        let middle = body.x + 4.0 + label.width + BOLT_WIDTH / 2.0;
+        c.icon(&icons::BOLT, 9.5, middle, HEIGHT / 2.0, WHITE);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn clicks_find_their_part() {
+        let s = state();
+        s.widths = [30.0, 25.0, 15.0]; // columns end at 38, 71 and 94
+        for (x, y, want) in [
+            (5.0, 3.0, Part::Network),
+            (5.0, 15.0, Part::Ram),
+            (40.0, 3.0, Part::Cpu),
+            (70.0, 20.0, Part::Gpu),
+            (75.0, 3.0, Part::Cpu),
+            (93.0, 20.0, Part::Gpu),
+            (95.0, 3.0, Part::Battery),
+        ] {
+            assert_eq!(part_at(x, y), want, "at {x}, {y}");
+        }
+    }
+}

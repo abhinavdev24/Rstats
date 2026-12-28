@@ -1,0 +1,27 @@
+[package]
+name = "rstats"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "rstats"
+path = "src/main.rs"
+
+# No dependencies, on purpose.
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# Same shape as release (no_std needs panic=abort), but with debug assertions,
+# which enable the test hooks (docs/07-risks-and-testing.md).
+[profile.dev]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
