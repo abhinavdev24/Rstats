@@ -25,6 +25,17 @@ The logic is PowerFlow's [`flow.rs`](https://github.com/abhinavdev24/PowerFlow/b
 | Battery assisting | charger and battery → laptop | orange | plugged in, battery giving more than 0.3 W |
 | On adapter | charger → laptop | blue | plugged in, otherwise |
 
+```mermaid
+flowchart TD
+    plugged{"Plugged in?"}
+    plugged -->|no| on["<b>On battery</b><br/>battery → laptop"]
+    plugged -->|yes| charging{"Charging?"}
+    charging -->|yes| charge["<b>Charging</b><br/>charger → battery<br/>and laptop"]
+    charging -->|no| gives{"Battery giving<br/>more than 0.3 W?"}
+    gives -->|yes| assist["<b>Battery assisting</b><br/>charger and battery<br/>→ laptop"]
+    gives -->|no| adapter["<b>On adapter</b><br/>charger → laptop"]
+```
+
 The plugged-in and charging flags decide the state, because they update at once. The wattages can lag.
 
 ## Values

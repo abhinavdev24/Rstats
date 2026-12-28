@@ -97,6 +97,18 @@ Always start the app, not the bare binary: its `Info.plist` carries the memory s
   <img src="docs/images/chart-savings-light.svg" alt="Megabytes saved by each optimization, from 10 MB for a plain window to 0.6 MB for keeping the GPU driver out">
 </picture>
 
+```mermaid
+flowchart LR
+    bar["<b>Menu bar process</b><br/>always running<br/>6.5 to 8.8 MB"]
+    window["<b>Window process</b><br/>only while open<br/>6 to 6.5 MB"]
+    tab["<b>One tab</b><br/>the other four<br/>are not loaded"]
+    mac(["All its memory goes<br/>back to macOS"])
+
+    bar -->|"click"| window
+    window --> tab
+    window -->|"close"| mac
+```
+
 - **The window is a separate process.** Closing it returns all of its memory to macOS.
 - **Only the open tab is loaded.** Leaving a tab frees everything it used.
 - **Colour is drawn as shapes.** Only text and grays need a bitmap, at one byte per pixel.

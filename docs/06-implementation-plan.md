@@ -37,7 +37,7 @@ that AppKit [mirrors the item](02-architecture.md#the-menu-bar-item-and-its-mirr
 The simplest tab, used to build the parts that all tabs share.
 
 - [x] Window process, header with temperatures, tab bar, light and dark appearance
-- [x] Tab lifecycle: load, unload, purge after 0.5 seconds, footprint check
+- [x] Tab lifecycle: load, unload, purge after 0.7 seconds, footprint check
 - [x] Area chart, ring, stacked bar and rows
 - [x] Own processes through `proc_pid_rusage`
 - [x] Tool runner, then system processes through `top`

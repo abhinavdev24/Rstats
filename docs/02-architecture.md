@@ -2,16 +2,27 @@
 
 ## Processes
 
+```mermaid
+flowchart LR
+    bar["<b>Menu bar process</b><br/>always running<br/>samples totals every 2 s"]
+    menu["<b>Menu process</b><br/>only while open"]
+    window["<b>Window process</b><br/>only while open"]
+    tools["<b>Apple's tools</b><br/>top: RAM and Battery, every 10 s<br/>ps: CPU, every 2 s<br/>nettop: Network, every 2 s<br/>curl: Network, on opening<br/>and refresh"]
+
+    bar -->|"right-click,<br/>or click on the cup"| menu
+    bar -->|"click on a value"| window
+    window -->|"only for<br/>the open tab"| tools
 ```
-Rstats                              menu bar process: always running
- │   samples totals every 2 s, writes history, owns the icon
- ├─ Rstats --panel TAB X Y W H      the window: only while open
- │    ├─ top      RAM and Battery tabs, every 10 s, under 2 s each
- │    ├─ ps       CPU tab, every 2 s
- │    ├─ nettop   Network tab, every 2 s
- │    └─ curl     Network tab, once per opening and on refresh
- └─ Rstats --menu MENU X Y W H      the right-click or caffeinate menu: only while open
-```
+
+All three are the same binary. The arguments choose the role:
+
+| Command | Role |
+|---|---|
+| `Rstats` | menu bar process: writes history and owns the icon |
+| `Rstats --panel TAB X Y W H` | the window |
+| `Rstats --menu MENU X Y W H` | the right-click or caffeinate menu |
+
+Each run of `top` takes under 2 seconds.
 
 This is PowerFlow's design, plus two things it did not need: a sampling timer and shared history.
 
@@ -37,12 +48,26 @@ that value stops its work and frees its memory, so nothing can be forgotten.
 
 ### Changing tab, for example from GPU to CPU
 
+```mermaid
+flowchart TD
+    click(["Click on CPU"]) --> stop["Stop the GPU tab's work<br/>and end its tools"]
+    stop --> free["Free its readers, layers and bitmap"]
+    free --> load["Load and show the CPU tab"]
+    load --> wait{"Another change<br/>within 0.7 s?"}
+    wait -->|yes| stop
+    wait -->|no| purge["Empty the system caches"]
+    purge --> check{"Footprint<br/>above 10 MB?"}
+    check -->|no| done(["Done"])
+    check -->|yes| again["Exit with code 75"]
+    again --> fresh(["Menu bar process opens<br/>a new window<br/>on the same tab"])
+```
+
 1. Stop the GPU timer. End any tool still running and close its pipe.
 2. Release the GPU readers: IOReport subscriptions, samples and process counters.
 3. Remove the GPU layers and free its bitmap and icons. This happens before the new ones are made, so two
    tabs are never in memory together.
 4. Load and show the CPU tab.
-5. After 0.5 seconds without another change, empty the system caches and return free memory to macOS.
+5. After 0.7 seconds without another change, empty the system caches and return free memory to macOS.
 
 Step 5 waits so that clicking quickly through the tabs purges once, not five times. A late result
 from a tool that was ended is ignored.
@@ -76,7 +101,23 @@ They would then only update when the width changes, so check this after every ma
 
 ## Shared history
 
-A single 16 KB file, `~/Library/Application Support/rstats/history.bin`, mapped by both processes.
+A single 16 KB file, `~/Library/Application Support/rstats/history.bin`, mapped by all processes that need it.
+
+```mermaid
+flowchart LR
+    bar["Menu bar process"]
+    window["Window process"]
+    menu["Caffeinate menu"]
+    file[("history.bin")]
+
+    bar -->|"samples, latest reading,<br/>battery bars, wanted tab"| file
+    window -->|"connectivity results,<br/>open tab, reset request"| file
+    menu -->|"session,<br/>display choice"| file
+    file -.->|"charts and values"| window
+    file -.->|"open tab, reset request, session"| bar
+```
+
+Solid arrows write, dotted arrows read.
 
 | Data | Size |
 |---|---|
@@ -85,8 +126,8 @@ A single 16 KB file, `~/Library/Application Support/rstats/history.bin`, mapped 
 | 60 battery bars (level and state) | 120 bytes |
 | Latest reading of everything, network totals, version, counters | under 250 bytes |
 
-- Each field has one writer, except the caffeinate session: its menu sets it and the menu bar process clears it. The window writes the connectivity results and the reset request. The
-  menu bar process writes everything else.
+- Each field has one writer, except the caffeinate session: its menu sets it and the menu bar process clears it. The window writes the connectivity results,
+  the open tab and the reset request. The caffeinate menu also writes the display choice. The menu bar process writes everything else.
 - A counter is odd during a write by the menu bar process, so the window can retry a half-finished read.
 - It is one memory page and is backed by a file, so it costs almost nothing. It also keeps
   history and network totals across restarts without a database.
@@ -95,6 +136,26 @@ A single 16 KB file, `~/Library/Application Support/rstats/history.bin`, mapped 
 - **Reset** in the Network tab increments the request counter. The menu bar process then clears the totals.
 
 ## Caffeinate
+
+```mermaid
+sequenceDiagram
+    actor You
+    participant Menu as Menu process
+    participant File as history.bin
+    participant Bar as Menu bar process
+    participant macOS
+
+    You->>Menu: choose 1 Hour
+    Menu->>File: store the session
+    Menu-->>Bar: exit with code 76, "changed"
+    Bar->>File: read the session
+    Bar->>macOS: ask to stay awake, for 1 hour at most
+    loop every 2 s
+        Bar->>Bar: update the time left
+    end
+    Note over macOS: after 1 hour, the request ends by itself
+    Bar->>File: clear the session
+```
 
 1. The menu process stores the choice in the shared file, then ends with an exit code that means "changed".
 2. The menu bar process asks macOS to stay awake through `IOPMAssertionCreateWithDescription`, with the time limit.

@@ -3,6 +3,18 @@
 All of these were used by the finished app on an M5 Mac, as a normal user.
 [Results](07-risks-and-testing.md#checking-values) lists which values were compared with macOS's own tools.
 
+```mermaid
+flowchart LR
+    always["<b>Read all the time</b><br/>Kernel: CPU, RAM, network<br/>I/O registry: GPU, battery<br/>SMC: temperatures"]
+    tab["<b>Read for the open tab</b><br/>IOReport: clock, ANE, FPS<br/>Tools: processes, public IP<br/>Ping: latency, online state<br/>Details: cores, charger"]
+    bar["<b>Menu bar process</b>"]
+    window["<b>Window process</b>"]
+
+    always --> bar
+    bar -->|"shared history"| window
+    tab --> window
+```
+
 ## Totals
 
 | Value | Source |
