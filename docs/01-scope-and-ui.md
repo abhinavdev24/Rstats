@@ -169,6 +169,8 @@ The menu, from top to bottom:
 
 - **External caffeination:** how many `caffeinate` commands are running. Hidden if there are none.
 - **Display:** a switch that keeps the display on. On by default. It also changes a running session, as soon as the menu closes.
+- **Lid Closed:** a switch that keeps the Mac awake with its lid closed, while a session is on. Off by default, and only on
+  laptops. See [below](#with-the-lid-closed).
 - **Turn Screen Off:** turns only the screen off, after a second. Moving the mouse or pressing a key turns it on again.
 - **Indefinitely**, or **10 Minutes** to **12 Hours**. The current one is checked and counts down.
 - **Until…** asks for a date and time. Its quick picks start at once: tonight 11 PM, tomorrow 9 AM, and Monday 9 AM
@@ -176,4 +178,11 @@ The menu, from top to bottom:
   into words, such as "Tomorrow at 9:00 AM, 14h 20m from now".
 - **Stop Caffeinate**, while a session is on.
 
-A session ends when Rstats quits. It does not stop the Mac from sleeping when the lid is closed.
+A session ends when Rstats quits. Unless **Lid Closed** is on, closing the lid still puts the Mac to sleep.
+
+### With the lid closed
+
+- The display turns off when the lid closes, unless another display is connected.
+- The Mac goes to sleep after all if macOS reports a serious temperature, or at 20% charge without a charger. It then
+  stays that way until the lid is opened, instead of waking up again once it has cooled down.
+- Do not carry the Mac in a bag like this. It gets warm, and the checks only react once it is.

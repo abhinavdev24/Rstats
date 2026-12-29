@@ -181,6 +181,10 @@ struct File {
     caffeine_end: AtomicI64,
     /// 1 if sessions let the display turn off.
     display_may_sleep: AtomicU32,
+    /// 1 if sessions keep the Mac awake with its lid closed.
+    lid_stays_awake: AtomicU32,
+    /// Written by the menu bar process: 1 while it has macOS ignore the lid.
+    lid_ignored: AtomicU32,
 }
 const _: () = assert!(core::mem::size_of::<File>() <= FILE_SIZE);
 
@@ -331,6 +335,21 @@ pub fn display_may_sleep() -> bool {
 }
 pub fn set_display_may_sleep(on: bool) {
     file().display_may_sleep.store(on as u32, SeqCst);
+}
+
+/// Whether caffeinate keeps the Mac awake with its lid closed. It does not by default.
+pub fn lid_stays_awake() -> bool {
+    file().lid_stays_awake.load(SeqCst) == 1
+}
+pub fn set_lid_stays_awake(on: bool) {
+    file().lid_stays_awake.store(on as u32, SeqCst);
+}
+/// Whether macOS was told to ignore the lid. Still set at startup if the last run was force quit.
+pub fn lid_ignored() -> bool {
+    file().lid_ignored.load(SeqCst) == 1
+}
+pub fn set_lid_ignored(on: bool) {
+    file().lid_ignored.store(on as u32, SeqCst);
 }
 
 /// Seconds since some fixed point, including time asleep.

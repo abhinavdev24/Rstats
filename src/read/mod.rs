@@ -44,6 +44,11 @@ pub fn sysctl_value<T: Copy + Default>(name: &CStr) -> Option<T> {
     (r == 0 && n == size_of::<T>()).then_some(v)
 }
 
+/// Whether the lid is closed. None on a Mac without one.
+pub fn lid_closed() -> Option<bool> {
+    cf::boolean(&cf::Entry::service(c"IOPMrootDomain")?.prop(c"AppleClamshellState"))
+}
+
 /// The generation of an Apple M chip, or 0 for anything else.
 pub fn chip_generation() -> u32 {
     let mut name = [0u8; 64];

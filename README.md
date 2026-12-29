@@ -58,10 +58,11 @@ Click the coffee cup to keep your Mac awake: for 10 minutes to 12 hours, until a
 indefinitely. The cup fills up while it is on and shows the time left.
 
 - **Display** decides whether the screen stays on too.
+- **Lid Closed** keeps your Mac working with the lid shut. It stops at 20% battery or if the Mac gets hot.
 - **Turn Screen Off** turns only the screen off. With a session on, your work continues in the dark.
 - The menu also shows how many `caffeinate` commands are running.
 
-Closing the lid still puts the Mac to sleep.
+Without **Lid Closed**, shutting the lid still puts the Mac to sleep.
 
 ### Power flow
 

@@ -1,6 +1,6 @@
 //! Read-only battery and charger data from the I/O registry and the SMC.
 
-use super::cf::{get, number, Entry, Owned};
+use super::cf::{boolean, get, number, Entry, Owned};
 use super::smc::Smc;
 use crate::{msg, sys::*};
 use core::ffi::{c_void, CStr};
@@ -100,8 +100,7 @@ impl Battery {
         number(self.prop(key).0)
     }
     fn flag(&self, key: &CStr) -> bool {
-        let v = self.prop(key);
-        unsafe { !v.0.is_null() && CFGetTypeID(v.0) == CFBooleanGetTypeID() && CFBooleanGetValue(v.0) }
+        boolean(&self.prop(key)).unwrap_or(false)
     }
 
     /// The few cheap values the menu bar needs.

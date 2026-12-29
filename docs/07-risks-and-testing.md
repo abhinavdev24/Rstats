@@ -16,6 +16,10 @@
 
 Only the M5 is available for testing. Support for M1 to M4 rests on the key lists from Stats.
 
+Not a public function: keeping the Mac awake with its **lid closed**. If macOS stops accepting it, the switch has no effect and the
+Mac sleeps as usual. Tested on macOS 27.3.1: awake for 7 minutes with the lid closed, on battery and without a gap. The battery and
+heat limits have only been tested with made-up values.
+
 ## Automated tests
 
 `cargo test`, for logic without system calls:
@@ -62,7 +66,7 @@ Debug builds only, following PowerFlow:
 | `RS_KEYS=3` | in that menu, presses the down arrow this many times and then return |
 | `RS_PICK=1` | in the **Until…** dialog, clicks the quick pick with this number, from 0 |
 | `RS_SCREEN=/bin/echo` | **Turn Screen Off** runs this instead of `pmset` |
-| `RS_FLIP=1` | in that menu, uses the **Display** switch |
+| `RS_FLIP=1` | in that menu, uses the **Display** switch, or with `2` the **Lid Closed** switch |
 | `RS_CLICK=1` | acts out a click on the menu bar item every 4 seconds |
 | `RS_POINT=name` | after 3 seconds, points at the cross of the process with this name |
 | `RS_KILL=1` | with `RS_POINT`: also clicks the cross, which really ends the process |

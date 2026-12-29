@@ -72,6 +72,43 @@ impl Session {
     }
 }
 
+/// What decides whether the Mac may stay awake with its lid closed.
+#[derive(Clone, Copy)]
+pub struct Surroundings {
+    pub closed: bool,
+    pub plugged: bool,
+    /// Battery charge.
+    pub percent: i32,
+    /// macOS is slowing the Mac down because of its temperature.
+    pub hot: bool,
+}
+/// What to do after a look at the lid.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Step {
+    pub stay_awake: bool,
+    pub just_closed: bool,
+}
+/// Keeps an eye on a Mac that stays awake with its lid closed, where nobody would notice a problem.
+pub struct Lid {
+    was_closed: bool,
+    /// It got too hot or too low. The Mac then sleeps as usual until the lid is opened, instead of
+    /// waking up again as soon as it has cooled down.
+    gave_up: bool,
+}
+impl Lid {
+    pub const NEW: Lid = Lid { was_closed: false, gave_up: false };
+    /// Without a charger, the Mac may sleep from this charge on.
+    pub const LOWEST: i32 = 20;
+
+    pub fn step(&mut self, s: Surroundings) -> Step {
+        let safe = !s.hot && (s.plugged || s.percent > Lid::LOWEST);
+        self.gave_up = s.closed && (self.gave_up || !safe);
+        let just_closed = s.closed && !self.was_closed;
+        self.was_closed = s.closed;
+        Step { stay_awake: safe && !self.gave_up, just_closed }
+    }
+}
+
 /// A button for a common end: its title, the days from today, and the hour.
 pub type QuickPick = (&'static CStr, i32, i32);
 
@@ -125,6 +162,27 @@ mod tests {
     use super::*;
     fn s(b: Buf) -> String {
         unsafe { CStr::from_ptr(b.p()) }.to_str().unwrap().into()
+    }
+    #[test]
+    fn a_closed_lid_is_watched() {
+        let fine = Surroundings { closed: true, plugged: false, percent: 80, hot: false };
+        let open = Surroundings { closed: false, ..fine };
+        let mut lid = Lid::NEW;
+        assert_eq!(lid.step(open), Step { stay_awake: true, just_closed: false });
+        assert_eq!(lid.step(fine), Step { stay_awake: true, just_closed: true });
+        assert_eq!(lid.step(fine), Step { stay_awake: true, just_closed: false });
+
+        // Too hot: sleeps, and keeps doing so after cooling down until the lid is opened.
+        assert!(!lid.step(Surroundings { hot: true, ..fine }).stay_awake);
+        assert!(!lid.step(fine).stay_awake);
+        assert!(lid.step(open).stay_awake);
+        assert!(lid.step(fine).stay_awake);
+
+        // Nearly empty counts only without a charger.
+        let low = Surroundings { percent: Lid::LOWEST, ..fine };
+        assert!(lid.step(Surroundings { plugged: true, ..low }).stay_awake);
+        assert!(!lid.step(low).stay_awake);
+        assert!(!lid.step(Surroundings { plugged: true, ..low }).stay_awake);
     }
     #[test]
     fn sessions_end() {

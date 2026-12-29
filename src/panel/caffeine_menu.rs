@@ -4,7 +4,7 @@ use super::menu::Menu;
 use crate::caffeine::{long, Choice, Session, LENGTHS};
 use crate::draw::{Canvas, Ink};
 use crate::history;
-use crate::read::{procs, tool};
+use crate::read::{lid_closed, procs, tool};
 use crate::{fmt, msg, sys::*};
 use core::ffi::{c_void, CStr};
 
@@ -19,7 +19,7 @@ const SWITCH: Size = Size { w: 32.0, h: 18.0 };
 
 /// The tag of the clicked item, or 0.
 static mut PICKED: isize = 0;
-/// Whether the display switch was used.
+/// Whether a switch was used.
 static mut SWITCHED: bool = false;
 /// The checked item and its name, whose remaining time counts down while the menu is open.
 static mut CURRENT: (Id, &CStr) = (NIL, c"");
@@ -38,6 +38,7 @@ pub fn show(cup: Rect) -> bool {
             (c"pick:", pick as *const c_void, c"v@:@"),
             (c"count:", count as *const c_void, c"v@:@"),
             (c"display:", switch_display as *const c_void, c"v@:@"),
+            (c"lid:", switch_lid as *const c_void, c"v@:@"),
         ],
     );
     let add = |title: &'static CStr, tag: isize, checked: bool| {
@@ -57,6 +58,11 @@ pub fn show(cup: Rect) -> bool {
         set_title(item, c"External caffeination", fmt!(c"%d process%s", others, plural.as_ptr()));
     }
     let switch = add_switch(&menu, c"Display", c"display:", !history::display_may_sleep(), on);
+    let lid = if lid_closed().is_some() {
+        add_switch(&menu, c"Lid Closed", c"lid:", history::lid_stays_awake(), on)
+    } else {
+        NIL
+    };
     add(c"Turn Screen Off", SCREEN_OFF, false);
     menu.separator();
 
@@ -78,7 +84,7 @@ pub fn show(cup: Rect) -> bool {
         1.0 => f64, menu.target => Id, sel(c"count:") => Sel, NIL => Id, true => bool; Id];
     msg![shared(c"NSRunLoop", c"currentRunLoop"), c"addTimer:forMode:",
         timer => Id, ns(c"kCFRunLoopCommonModes".as_ptr()) => Id; ()];
-    super::debug::menu_opened(switch);
+    super::debug::menu_opened(switch, lid);
     menu.show(cup);
     msg![timer, c"invalidate"; ()];
     let picked = act(unsafe { PICKED });
@@ -124,6 +130,11 @@ extern "C" fn switch_display(_: Id, _: Sel, switch: Id) {
     unsafe { SWITCHED = true };
 }
 
+/// Also applies as soon as the menu closes.
+extern "C" fn switch_lid(_: Id, _: Sel, switch: Id) {
+    history::set_lid_stays_awake(msg![switch, c"state"; isize] == 1);
+    unsafe { SWITCHED = true };
+}
 /// Adds a line with a switch at its right end. Using it leaves the menu open. `indented` tells
 /// whether the menu has a checked item, which moves all titles to the right. Returns the switch.
 fn add_switch(menu: &Menu, title: &CStr, action: &CStr, on: bool, indented: bool) -> Id {

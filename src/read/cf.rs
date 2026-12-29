@@ -34,6 +34,10 @@ pub fn number(v: Cf) -> Option<f64> {
         Some(n as f64)
     }
 }
+/// Reads a CFBoolean. None if `v` is missing or is something else.
+pub fn boolean(v: &Owned) -> Option<bool> {
+    unsafe { (!v.0.is_null() && CFGetTypeID(v.0) == CFBooleanGetTypeID()).then(|| CFBooleanGetValue(v.0)) }
+}
 /// Copies a CFString into `out`. False if `v` is missing, is something else, or does not fit.
 pub fn string(v: Cf, out: &mut Text) -> bool {
     unsafe {

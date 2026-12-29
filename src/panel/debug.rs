@@ -20,7 +20,7 @@ mod hooks {
         None
     }
     pub fn opened() {}
-    pub fn menu_opened(_: Id) {}
+    pub fn menu_opened(_: Id, _: Id) {}
     pub fn dialog_opened(_: Id) {}
     pub fn screen_tool() -> Option<&'static core::ffi::CStr> {
         None
@@ -109,10 +109,10 @@ mod hooks {
     /// RS_KEYS=n: in the coffee cup's menu, press the down arrow n times and then return. A dialog
     /// that this opens gets another return.
     /// With RS_PNG: save a picture instead, of the dialog if RS_KEYS is set and of the menu if not.
-    /// RS_FLIP=1: use the switch.
-    pub fn menu_opened(switch: Id) {
-        if !env(c"RS_FLIP").is_null() {
-            msg![switch, c"performClick:", NIL => Id; ()];
+    /// RS_FLIP=1: use the Display switch, or with 2 the Lid Closed switch.
+    pub fn menu_opened(display: Id, lid: Id) {
+        if let Some(n) = number(c"RS_FLIP") {
+            msg![if n == 2.0 { lid } else { display }, c"performClick:", NIL => Id; ()];
         }
         match number(c"RS_KEYS") {
             Some(downs) => {

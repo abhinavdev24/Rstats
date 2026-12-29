@@ -5,6 +5,7 @@ mod awake;
 mod child;
 mod debug;
 mod icon;
+mod lid;
 mod mirrors;
 
 use crate::history::{self, clock, share, Record, Sample};
@@ -88,6 +89,7 @@ pub fn run(app: Id) {
     b.battery = battery::Battery::open();
 
     awake::reset();
+    lid::prepare();
     child::watch(requested);
     mirrors::replace_pictures();
     let target = make_item();
@@ -210,6 +212,7 @@ fn choose(tab: u32, area: Rect) {
 fn requested(code: i32) {
     if code == panel::CAFFEINE_CHANGED {
         awake::apply();
+        lid::apply();
         show(history::record());
     } else {
         reopen();

@@ -127,7 +127,7 @@ Solid arrows write, dotted arrows read.
 | Latest reading of everything, network totals, version, counters | under 250 bytes |
 
 - Each field has one writer, except the caffeinate session: its menu sets it and the menu bar process clears it. The window writes the connectivity results,
-  the open tab and the reset request. The caffeinate menu also writes the display choice. The menu bar process writes everything else.
+  the open tab and the reset request. The caffeinate menu also writes the display and lid choices. The menu bar process writes everything else.
 - A counter is odd during a write by the menu bar process, so the window can retry a half-finished read.
 - It is one memory page and is backed by a file, so it costs almost nothing. It also keeps
   history and network totals across restarts without a database.
@@ -162,7 +162,12 @@ sequenceDiagram
 3. Every 2 seconds it updates the time in the menu bar, and clears a session that is over.
 
 The time limit is part of the request, so macOS ends it on time even while sampling is paused. It also drops every request of
-a process that ends, so a crash cannot keep the Mac awake.
+a process that ends, so a crash cannot keep an open Mac awake.
+
+**Lid Closed** works differently, in [`bar/lid.rs`](../src/bar/lid.rs). No public request covers the lid, so Rstats tells macOS's power
+management to ignore it (`kPMSetClamshellSleepState`). That needs no password, but it outlives the process. Rstats takes it
+back when the session ends and when it quits. After a crash or force quit, the next start does so, and a restart of the Mac always
+does. While it is on, a timer looks every 5 seconds at the lid, charge and temperature, even with the display off.
 
 ## Timing
 
@@ -207,6 +212,7 @@ longer than 6 seconds is ended, and the previous rows stay on screen.
 | `read/procs.rs`, `tool.rs` | process lists, running Apple's tools | new |
 | `bar/mod.rs`, `icon.rs`, `child.rs` | sampling, menu bar item, child process | copy, extended |
 | `bar/awake.rs` | keeps the Mac awake | new |
+| `bar/lid.rs` | the same with the lid closed | new |
 | `bar/mirrors.rs` | one bitmap for all mirrors of the item | new |
 | `bar/debug.rs` | test hooks | new |
 | `panel/window.rs` | window, layers, position | copy |

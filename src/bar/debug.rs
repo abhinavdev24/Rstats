@@ -43,6 +43,7 @@ mod hooks {
             let choice = if minutes > 0 { Choice::Minutes(minutes) } else { Choice::Forever };
             history::set_caffeine(Session::start(choice, unsafe { time(core::ptr::null_mut()) }));
             crate::bar::awake::apply();
+            crate::bar::lid::apply();
         }
         if !env(c"RS_CUP").is_null() {
             make_class(c"RSCup", c"NSObject", &[(c"open:", open_cup as *const c_void, c"v@:@")]);

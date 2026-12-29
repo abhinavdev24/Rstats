@@ -8,6 +8,8 @@ use core::ffi::{c_char, c_int, c_void};
 /// From <signal.h>.
 pub const SIGKILL: c_int = 9;
 pub const SIGTERM: c_int = 15;
+pub const SIGHUP: c_int = 1;
+pub const SIGINT: c_int = 2;
 pub const SIGCHLD: c_int = 20;
 pub const SIGUSR1: c_int = 30;
 /// From <sys/wait.h>.
@@ -91,6 +93,10 @@ extern "C" {
     pub fn dprintf(fd: c_int, fmt: *const c_char, ...) -> c_int;
 }
 
+/// Calls `f` for a signal. Processes that we start are not affected, unlike with `signal_ignore`.
+pub unsafe fn signal_catch(sig: c_int, f: extern "C" fn(c_int)) {
+    signal(sig, f as *const () as usize);
+}
 pub unsafe fn signal_ignore(sig: c_int) {
     signal(sig, 1);
 }
@@ -143,6 +149,15 @@ extern "C" {
         id: *mut u32,
     ) -> c_int;
     pub fn IOPMAssertionRelease(id: u32) -> c_int;
+    pub fn IOPMFindPowerManagement(port: u32) -> u32;
+    pub fn IOConnectCallScalarMethod(
+        conn: u32,
+        method: u32,
+        input: *const u64,
+        inputs: u32,
+        output: *mut u64,
+        outputs: *mut u32,
+    ) -> c_int;
     pub fn IOPSNotificationCreateRunLoopSource(cb: extern "C" fn(*mut c_void), ctx: *mut c_void) -> Cf;
 }
 
@@ -383,6 +398,8 @@ extern "C" {
     pub fn CGContextDrawImage(c: Id, r: Rect, image: Id);
     pub fn CGContextSetInterpolationQuality(c: Id, q: i32);
     pub fn CGContextSetBlendMode(c: Id, mode: i32);
+    pub fn CGGetOnlineDisplayList(max: u32, ids: *mut u32, count: *mut u32) -> i32;
+    pub fn CGDisplayIsBuiltin(id: u32) -> u32;
 }
 
 #[link(name = "CoreText", kind = "framework")]
