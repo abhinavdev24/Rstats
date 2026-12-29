@@ -71,6 +71,10 @@ mod hooks {
             make_class(c"RSPointer", c"NSObject", &[(c"point:", point as *const c_void, c"v@:@")]);
             perform_later(new(c"RSPointer"), c"point:", 3.0);
         }
+        if !env(c"RS_LINK").is_null() {
+            make_class(c"RSLink", c"NSObject", &[(c"link:", link as *const c_void, c"v@:@")]);
+            perform_later(new(c"RSLink"), c"link:", 2.0);
+        }
         if !env(c"RS_MONITOR").is_null() {
             crate::panel::input::open_activity_monitor();
         }
@@ -89,16 +93,18 @@ mod hooks {
             return;
         };
         let y = u.rows.0 + (row as f64 + 0.5) * crate::panel::page::ROW;
-        let event = |kind: usize| {
-            msg![cls(c"NSEvent"),
-                c"mouseEventWithType:location:modifierFlags:timestamp:windowNumber:context:eventNumber:clickCount:pressure:",
-                kind => usize, Point { x: 18.0, y: u.height - y } => Point, 0 => usize, 0.0 => f64,
-                msg![u.window, c"windowNumber"; isize] => isize, NIL => Id, 0 => isize, 1 => isize, 1.0 => f32; Id]
-        };
+        let event = |kind| mouse(kind, Point { x: 18.0, y: u.height - y });
         msg![u.view, c"mouseMoved:", event(5) => Id; ()];
         if !env(c"RS_KILL").is_null() {
             msg![u.view, c"mouseDown:", event(1) => Id; ()];
         }
+    }
+    /// A made-up mouse event at a place in the window, measured from its bottom left.
+    fn mouse(kind: usize, at: Point) -> Id {
+        msg![cls(c"NSEvent"),
+            c"mouseEventWithType:location:modifierFlags:timestamp:windowNumber:context:eventNumber:clickCount:pressure:",
+            kind => usize, at => Point, 0 => usize, 0.0 => f64, window() => isize, NIL => Id, 0 => isize,
+            1 => isize, 1.0 => f32; Id]
     }
     /// RS_KEYS=n: in the coffee cup's menu, press the down arrow n times and then return. A dialog
     /// that this opens gets another return.
@@ -246,9 +252,21 @@ mod hooks {
             open_tab((which + 1) % tab::COUNT as u32);
         }
     }
+    /// RS_LINK=1: click the Low Power Mode switch, which opens System Settings.
+    extern "C" fn link(_: Id, _: Sel, _: Id) {
+        use crate::panel::page::Action::BatterySettings;
+        let u = ui();
+        let Some((r, _)) = u.hits[..u.hit_count].iter().find(|(_, a)| *a == BatterySettings) else { return };
+        let at = Point { x: r.x + r.w / 2.0, y: u.height - r.y - r.h / 2.0 };
+        msg![u.view, c"mouseDown:", mouse(1, at) => Id; ()];
+    }
     /// RS_DEMO: replaces the readings that decide the flow state with made-up ones:
     /// c = charging, a = assisting, p = plugged in, d = discharging, m = measuring.
+    /// RS_LOW=1 or 0: show Low Power Mode as on or off.
     pub fn demo(mut s: Snapshot) -> Snapshot {
+        if let Some(low) = number(c"RS_LOW") {
+            s.status.low_power = low != 0.0;
+        }
         let demo = env(c"RS_DEMO");
         if demo.is_null() {
             return s;

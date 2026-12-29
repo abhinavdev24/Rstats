@@ -137,6 +137,16 @@ pub fn open_activity_monitor() {
     }
 }
 
+/// Opens the page of System Settings where Low Power Mode is changed. Rstats only shows it:
+/// macOS lets nobody but an administrator change it.
+fn open_battery_settings() {
+    let page = ns(c"x-apple.systempreferences:com.apple.Battery-Settings.extension".as_ptr());
+    let url = msg![cls(c"NSURL"), c"URLWithString:", page => Id; Id];
+    if msg![shared(c"NSWorkspace", c"sharedWorkspace"), c"openURL:", url => Id; bool] {
+        leave();
+    }
+}
+
 /// Does what the place under the pointer stands for.
 pub extern "C" fn clicked(_: Id, _: Sel, event: Id) {
     let u = ui();
@@ -160,6 +170,7 @@ pub extern "C" fn clicked(_: Id, _: Sel, event: Id) {
             redraw();
         }
         Action::ActivityMonitor => open_activity_monitor(),
+        Action::BatterySettings => open_battery_settings(),
         Action::RefreshAddress => {
             if let Tab::Net(t) = &mut u.tab {
                 t.look_up();

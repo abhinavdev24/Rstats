@@ -5,8 +5,9 @@
 //! one layer per colour, which needs no bitmap at all. Coordinates are points from the top left.
 
 use super::ui;
-use crate::draw::{font, icons, weight, Align, Canvas, Line, Tone};
+use crate::draw::{font, icons, weight, Align, Canvas, Ink, Line, Tone};
 use crate::history::Record;
+use crate::read::battery::Supply;
 use crate::{fmt, msg, sys::*};
 use core::ffi::{c_char, CStr};
 use core::ptr::null;
@@ -18,6 +19,7 @@ pub const INNER: f64 = 304.0;
 pub const SEPARATOR: f64 = 30.0;
 pub const ROW: f64 = 22.0;
 pub const DASHBOARD: f64 = 120.0;
+pub const SWITCH: f64 = 34.0;
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Color {
@@ -42,9 +44,21 @@ const NAMES: [&CStr; COLORS] = [
     c"systemIndigoColor",
 ];
 impl Color {
+    pub fn name(self) -> &'static CStr {
+        NAMES[self as usize]
+    }
     pub fn with_alpha(self, alpha: f64) -> Id {
-        let c = shared(c"NSColor", NAMES[self as usize]);
+        let c = shared(c"NSColor", self.name());
         msg![msg![c, c"colorWithAlphaComponent:", alpha => f64; Id], c"CGColor"; Id]
+    }
+}
+
+/// The colour of the charge bar, the power flow and the history bars.
+pub fn supply_color(s: Supply) -> Color {
+    match s {
+        Supply::LowPower => Color::Yellow,
+        Supply::Charger => Color::Green,
+        Supply::Battery => Color::Blue,
     }
 }
 
@@ -61,6 +75,7 @@ pub enum Action {
     ResetTotals,
     RefreshAddress,
     ActivityMonitor,
+    BatterySettings,
 }
 
 /// One pass of drawing.
@@ -155,6 +170,38 @@ impl Page<'_> {
         self.text(label.as_ptr(), x, y, 12.5, weight::REGULAR, Tone::Text, Align::Left);
         self.text(value, INNER - 3.0, y, size, weight::SEMIBOLD, Tone::Text, Align::Right);
         self.y += ROW;
+    }
+
+    /// A box with a name and a switch, `margin` away from both sides. Clicking anywhere in it counts.
+    pub fn switch(&mut self, label: &CStr, on: bool, margin: f64, action: Action) {
+        const TRACK: Size = Size { w: 34.0, h: 20.0 };
+        const RADIUS: f64 = 8.0;
+        let area = rect(margin, self.y, INNER - 2.0 * margin, SWITCH);
+        let y = self.y + SWITCH / 2.0;
+        self.canvas.fill(area, 10.0, Tone::Box.ink());
+        self.text(label.as_ptr(), area.x + 14.0, y, 12.5, weight::MEDIUM, Tone::Text, Align::Left);
+
+        let track = rect(area.x + area.w - 12.0 - TRACK.w, y - TRACK.h / 2.0, TRACK.w, TRACK.h);
+        let side = TRACK.h / 2.0;
+        let x = if on { track.x + track.w - side } else { track.x + side };
+        if on {
+            self.fill(track, side, Color::Green);
+            // Colours lie above the bitmap, so the knob shows through a hole. Going round the other
+            // way than the track is what makes it one.
+            const TURN: f64 = core::f64::consts::TAU;
+            let path = self.shape(Color::Green);
+            unsafe {
+                CGPathMoveToPoint(path, null(), x + RADIUS, self.height - y);
+                CGPathAddArc(path, null(), x, self.height - y, RADIUS, TURN, 0.0, true);
+            }
+        } else {
+            self.canvas.fill(track, side, Tone::Rest.ink());
+        }
+        // A little larger than the hole, so that no gap shows at its edge.
+        let r = if on { RADIUS + 0.5 } else { RADIUS };
+        self.canvas.fill(rect(x - r, y - r, 2.0 * r, 2.0 * r), r, Ink::Gray(1.0, 1.0));
+        super::input::add_hit(area, action);
+        self.y += SWITCH;
     }
 
     /// The top of a tab: a ring made of coloured parts, and three facts next to it.

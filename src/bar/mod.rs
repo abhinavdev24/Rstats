@@ -34,8 +34,9 @@ pub struct Reading {
     pub cpu_temp: f64,
     pub gpu_temp: f64,
     pub percent: i32,
-    pub charging: bool,
-    pub external: bool,
+    /// A charger is connected.
+    pub plugged: bool,
+    pub supply: battery::Supply,
     /// Whether caffeinate is on, and the seconds it has left if it ends.
     pub caffeine: (bool, Option<i64>),
 }
@@ -241,7 +242,7 @@ extern "C" fn fill_mirrors(_: Id, _: Sel, _: Id) {
 
 /// Called by macOS on every power change, so that the icon follows at once.
 extern "C" fn power_changed(_: *mut c_void) {
-    let Some(status) = bar().battery.as_ref().and_then(|b| b.status()) else { return };
+    let Some(status) = bar().battery.as_ref().and_then(|b| b.status()).map(debug::demo) else { return };
     history::write(|r| r.now.battery = status);
     show(history::record());
 }
@@ -259,7 +260,7 @@ fn sample() {
     let ram = ram::read();
     let (up, down) = b.traffic.read();
     let temperatures = b.temperatures.as_ref().map(|t| t.read());
-    let battery = b.battery.as_ref().and_then(|b| b.status());
+    let battery = b.battery.as_ref().and_then(|b| b.status()).map(debug::demo);
     let resets = history::resets();
     let reset = core::mem::replace(&mut b.resets, resets) != resets;
 
@@ -312,8 +313,8 @@ fn show(r: &Record) {
         cpu_temp: n.cpu_temp,
         gpu_temp: n.gpu_temp,
         percent: n.battery.percent,
-        charging: n.battery.charging,
-        external: n.battery.external,
+        plugged: n.battery.external,
+        supply: n.battery.supply(),
         caffeine: awake::status(),
     };
     let b = bar();

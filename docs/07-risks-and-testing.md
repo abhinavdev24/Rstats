@@ -49,7 +49,7 @@ Debug builds only, following PowerFlow:
 
 | Variable | Effect |
 |---|---|
-| `RS_DEMO=c`, `a`, `p`, `d` or `m` | made-up charging, assisting, on adapter, on battery or measuring |
+| `RS_DEMO=c`, `a`, `p`, `d` or `m` | made-up charging, assisting, on adapter, on battery or measuring; also in the menu bar |
 | `RS_STAY=1` | window stays open when clicking elsewhere |
 | `RS_LOOK=dark` or `light` | ignores the system's appearance |
 | `RS_PNG=file.png` | saves a picture of the window after 5 seconds, or `RS_WAIT` seconds, then exits |
@@ -67,6 +67,8 @@ Debug builds only, following PowerFlow:
 | `RS_POINT=name` | after 3 seconds, points at the cross of the process with this name |
 | `RS_KILL=1` | with `RS_POINT`: also clicks the cross, which really ends the process |
 | `RS_MONITOR=1` | opens Activity Monitor |
+| `RS_LOW=1` or `0` | shows Low Power Mode as on or off, also in the menu bar |
+| `RS_LINK=1` | clicks the **Low Power Mode** switch, which opens System Settings |
 | `RS_ROOM=800` | acts as if the screen were this high |
 | `RS_LIMIT=1` | footprint in MB above which a new window takes over |
 | `RS_PURGE=8` | redraws between purges in the menu bar process |

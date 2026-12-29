@@ -260,6 +260,25 @@ impl Canvas {
             CGContextStrokePath(self.ctx)
         }
     }
+    /// Everything that `f` draws becomes a hole, which shows what is behind the canvas.
+    pub fn cut_out(&self, f: impl FnOnce()) {
+        const DESTINATION_OUT: i32 = 23;
+        unsafe {
+            CGContextSaveGState(self.ctx);
+            CGContextSetBlendMode(self.ctx, DESTINATION_OUT);
+            f();
+            CGContextRestoreGState(self.ctx);
+        }
+    }
+    /// Fills only the part of a rounded box that lies left of `end`.
+    pub fn fill_until(&self, r: Rect, radius: f64, end: f64, ink: Ink) {
+        unsafe {
+            CGContextSaveGState(self.ctx);
+            CGContextClipToRect(self.ctx, rect(r.x, self.h - r.y - r.h, end - r.x, r.h));
+            self.fill(r, radius, ink);
+            CGContextRestoreGState(self.ctx);
+        }
+    }
     /// Fills a box that is rounded on its left or right side only.
     pub fn fill_side(&self, r: Rect, radius: f64, left: bool, ink: Ink) {
         unsafe {

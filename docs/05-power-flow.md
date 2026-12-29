@@ -18,12 +18,12 @@ A band of light moves in the direction of the flow.
 
 The logic is PowerFlow's [`flow.rs`](https://github.com/abhinavdev24/PowerFlow/blob/main/rust/src/flow.rs), including its tests.
 
-| State | Flow | Colour | Condition |
-|---|---|---|---|
-| On battery | battery → laptop | yellow | not plugged in |
-| Charging | charger → battery and laptop | green | plugged in and charging |
-| Battery assisting | charger and battery → laptop | orange | plugged in, battery giving more than 0.3 W |
-| On adapter | charger → laptop | blue | plugged in, otherwise |
+| State | Flow | Condition |
+|---|---|---|
+| On battery | battery → laptop | not plugged in |
+| Charging | charger → battery and laptop | plugged in and charging |
+| Battery assisting | charger and battery → laptop | plugged in, battery giving more than 0.3 W |
+| On adapter | charger → laptop | plugged in, otherwise |
 
 ```mermaid
 flowchart TD
@@ -35,6 +35,9 @@ flowchart TD
     gives -->|yes| assist["<b>Battery assisting</b><br/>charger and battery<br/>→ laptop"]
     gives -->|no| adapter["<b>On adapter</b><br/>charger → laptop"]
 ```
+
+The colour does not depend on the state. The ribbons and the charge bar above them share the
+[battery colours](01-scope-and-ui.md#battery-colours), where PowerFlow has a colour for each state.
 
 The plugged-in and charging flags decide the state, because they update at once. The wattages can lag.
 
@@ -66,6 +69,6 @@ Taken from PowerFlow's [`ribbons.rs`](https://github.com/abhinavdev24/PowerFlow/
 - The window server runs it, so Rstats does no work per frame.
 - Boxes and icons are part of the gray bitmap. Only a box's outer corners are round, so the ribbon joins it in a straight seam.
 - The charger box shows its rating below the bolt.
-- In the dark look, everything that does not move is identical to PowerFlow, pixel for pixel.
+- In the dark look, everything that does not move is identical to PowerFlow, pixel for pixel, apart from the colour.
 - PowerFlow has no light look. On Rstats' white background, text and icons are dark and the boxes light gray.
 - With **Reduce motion** turned on in System Settings, the gradient stays still.

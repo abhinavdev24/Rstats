@@ -10,6 +10,7 @@ use crate::caffeine;
 use crate::draw::surface::Surface;
 use crate::draw::{icons, weight, Align, Canvas, Ink, Line};
 use crate::format::{round, short_speed};
+use crate::read::battery::Supply;
 use crate::{fmt, msg, sys::*};
 use core::ptr::addr_of_mut;
 
@@ -20,11 +21,16 @@ const SCALE: f64 = 2.0;
 /// Vertical middle of each text line.
 const LINES: [f64; 2] = [5.5, 16.5];
 const WHITE: Ink = Ink::Rgb(1.0, 1.0, 1.0);
+const BLACK: Ink = Ink::Rgb(0.0, 0.0, 0.0);
 /// Space on each side of a column.
 const PAD: f64 = 4.0;
 const FONT: f64 = 10.0;
-const BODY_HEIGHT: f64 = 14.0;
-const BOLT_WIDTH: f64 = 8.0;
+/// The battery, and the space left and right of its text.
+const BODY_HEIGHT: f64 = 12.0;
+const BODY_PAD: f64 = 2.75;
+/// The bolt after the text: the size of its box, and the width it takes up.
+const BOLT: f64 = 9.0;
+const BOLT_WIDTH: f64 = 5.0;
 const COLUMNS: usize = 3;
 /// Width of the coffee cup, and of the time below it unless that is wider.
 const CUP: f64 = 15.0;
@@ -41,8 +47,8 @@ struct Shown {
     cpu_temp: i64,
     gpu_temp: i64,
     percent: i32,
-    charging: bool,
-    external: bool,
+    plugged: bool,
+    supply: Supply,
     caffeine: bool,
     /// Whole minutes that caffeinate has left, or 0 if it has no end.
     minutes: i64,
@@ -93,8 +99,8 @@ pub fn update(r: &Reading) -> bool {
         cpu_temp: round(r.cpu_temp),
         gpu_temp: round(r.gpu_temp),
         percent: r.percent.clamp(0, 100),
-        charging: r.charging,
-        external: r.external,
+        plugged: r.plugged,
+        supply: r.supply,
         caffeine: r.caffeine.0,
         minutes: r.caffeine.1.map_or(0, |s| (s + 59) / 60),
     };
@@ -118,7 +124,9 @@ pub fn update(r: &Reading) -> bool {
             s.widths[i] = want;
         }
     }
-    s.battery = battery_label(&new).width + 8.0 + if new.charging { BOLT_WIDTH } else { 0.0 };
+    let text = battery_label(&new, WHITE).width + if new.plugged { BOLT_WIDTH } else { 0.0 };
+    // Whole pixels, so that its right side is sharp.
+    s.battery = round(text * 2.0) as f64 / 2.0 + 2.0 * BODY_PAD;
     s.cup = time_left(&new, WHITE).map_or(CUP, |t| t.width.max(CUP));
 
     true
@@ -154,8 +162,7 @@ pub fn picture(dark: bool) -> Id {
         // A new surface each time: drawing on the one on screen would flicker, and keeping a
         // second one would take 64 KB. The window server lets go of the old one by itself.
         look.surface = Surface::NONE;
-        let ink = if dark { WHITE } else { Ink::Rgb(0.1, 0.1, 0.1) };
-        look.contents = look.surface.draw(width(), HEIGHT, SCALE, true, |c| paint(c, ink));
+        look.contents = look.surface.draw(width(), HEIGHT, SCALE, true, |c| paint(c, dark));
     }
     look.contents
 }
@@ -229,11 +236,12 @@ fn time_left(s: &Shown, ink: Ink) -> Option<Line> {
     (s.minutes > 0).then(|| Line::new(text.p(), font(CUP_FONT, weight::SEMIBOLD), ink))
 }
 
-fn battery_label(s: &Shown) -> Line {
-    Line::new(fmt!(c"%d", s.percent).p(), font(FONT, weight::BOLD), WHITE)
+fn battery_label(s: &Shown, ink: Ink) -> Line {
+    Line::new(fmt!(c"%d", s.percent).p(), font(FONT, weight::MEDIUM), ink)
 }
 
-fn paint(c: &Canvas, ink: Ink) {
+fn paint(c: &Canvas, dark: bool) {
+    let ink = if dark { WHITE } else { Ink::Rgb(0.1, 0.1, 0.1) };
     let s = state();
     let Some(shown) = s.shown else { return };
     let mut x = 0.0;
@@ -244,22 +252,7 @@ fn paint(c: &Canvas, ink: Ink) {
         x += w + 2.0 * PAD;
     }
 
-    // Green while charging, blue on the adapter, yellow on battery: the same as in the window.
-    let color = match (shown.charging, shown.external) {
-        (true, _) => Ink::Rgb(0.20, 0.78, 0.35),
-        (false, true) => Ink::Rgb(0.0, 0.53, 1.0),
-        (false, false) => Ink::Rgb(0.95, 0.75, 0.10),
-    };
-    let body = rect(x + PAD, (HEIGHT - BODY_HEIGHT) / 2.0, s.battery, BODY_HEIGHT);
-    c.fill(body, 5.0, color);
-    c.outline(rect(body.x + 0.5, body.y + 0.5, body.w - 1.0, body.h - 1.0), 4.5, 1.0, WHITE);
-    c.fill(rect(body.x + body.w + 1.0, HEIGHT / 2.0 - 2.5, 2.0, 5.0), 1.0, color);
-    let label = battery_label(&shown);
-    c.line(&label, body.x + 4.0, HEIGHT / 2.0, Align::Left);
-    if shown.charging {
-        let middle = body.x + 4.0 + label.width + BOLT_WIDTH / 2.0;
-        c.icon(&icons::BOLT, 9.5, middle, HEIGHT / 2.0, WHITE);
-    }
+    battery(c, &shown, x + PAD, s.battery, dark);
 
     let middle = cup_left() + PAD + s.cup / 2.0;
     let cup: &[_] = if shown.caffeine { &icons::CUP_FULL } else { &icons::CUP_EMPTY };
@@ -269,6 +262,41 @@ fn paint(c: &Canvas, ink: Ink) {
             c.line(&time, middle, 17.0, Align::Center);
         }
         None => c.icon(cup, CUP, middle, HEIGHT / 2.0 - 1.0, ink),
+    }
+}
+
+/// The battery, as macOS draws its own: filled up to the charge, with the text cut out of it.
+/// The colours mean the same as in the window (see `supply_color`), in shades that stand out from
+/// the menu bar behind the text.
+fn battery(c: &Canvas, shown: &Shown, x: f64, width: f64, dark: bool) {
+    const RADIUS: f64 = 4.0;
+    let (light, deep) = match shown.supply {
+        Supply::LowPower => (Ink::Rgb(0.973, 0.847, 0.286), Ink::Rgb(0.95, 0.75, 0.10)),
+        Supply::Charger => (Ink::Rgb(0.45, 0.90, 0.55), Ink::Rgb(0.13, 0.62, 0.27)),
+        Supply::Battery => (Ink::Rgb(0.50, 0.80, 1.00), Ink::Rgb(0.00, 0.45, 0.92)),
+    };
+    let (color, rest) = if dark { (light, Ink::Gray(1.0, 0.47)) } else { (deep, Ink::Gray(0.0, 0.35)) };
+    let middle = HEIGHT / 2.0;
+    let body = rect(x, middle - BODY_HEIGHT / 2.0, width, BODY_HEIGHT);
+    // Ends on a whole pixel, for a sharp edge.
+    let end = x + (width * shown.percent as f64 / 100.0 * 2.0) as i64 as f64 / 2.0;
+    c.fill(body, RADIUS, rest);
+    c.cut_out(|| c.fill_until(body, RADIUS, end, WHITE));
+    c.fill_until(body, RADIUS, end, color);
+    c.fill_side(rect(x + width + 1.0, middle - 2.0, 1.5, 4.0), 1.5, false, rest);
+
+    let text = |ink: fn() -> Ink| {
+        let label = battery_label(shown, ink());
+        c.line(&label, x + BODY_PAD, middle - 0.5, Align::Left);
+        if shown.plugged {
+            c.icon(&icons::BOLT, BOLT, x + BODY_PAD + label.width + BOLT_WIDTH / 2.0, middle, ink());
+        }
+    };
+    // Yellow is too light for text that lets a light menu bar through.
+    if !dark && shown.supply == Supply::LowPower {
+        text(|| BLACK);
+    } else {
+        c.cut_out(|| text(|| WHITE));
     }
 }
 

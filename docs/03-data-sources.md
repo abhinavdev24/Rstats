@@ -38,6 +38,7 @@ flowchart LR
 | Latency, jitter | ICMP echo to `1.1.1.1` over an unprivileged datagram socket |
 | Public IP, country | `https://1.1.1.1/cdn-cgi/trace` through `curl` |
 | Battery, charger, load | `AppleSmartBattery` in the I/O registry |
+| Low Power Mode | `NSProcessInfo`, `isLowPowerModeEnabled`: the setting for the power source in use |
 
 ### Formulas
 

@@ -1,17 +1,18 @@
-//! The charge bar and power flow diagram, drawn as in PowerFlow. The window server animates the
+//! The charge bar and power flow diagram, drawn as in PowerFlow. Only the colours are our
+//! own: they mean the same as those of the battery in the menu bar. The window server animates the
 //! ribbons, so this process does no work per frame. Boxes and icons are part of the page's bitmap.
 
-use super::page::{add_layer, remove_layer, Page, INNER};
+use super::page::{add_layer, remove_layer, supply_color, Page, INNER};
 use super::window::{canvas, set_image};
 use crate::draw::icons::{self, Op};
 use crate::draw::{font, is_dark, weight, Align, Ink, Tone};
 use crate::flow::{self, Graph, Link, Node, State};
-use crate::read::battery::Snapshot;
+use crate::read::battery::{Snapshot, Status, Supply};
 use crate::{fmt, msg, sys::*};
 use core::ptr::null;
 
 /// Space above and beside the diagram.
-const EDGE: f64 = 8.0;
+pub const EDGE: f64 = 8.0;
 
 // PowerFlow is always dark. The dark look uses its grays, and the light look the page's own.
 
@@ -66,14 +67,9 @@ pub struct Ribbon {
     label: Id,
 }
 
-/// A state's colour as a CGColor.
-fn color(s: State, alpha: f64) -> Id {
-    let name = match s {
-        State::Charging => c"systemGreenColor",
-        State::Assisting => c"systemOrangeColor",
-        State::AdapterOnly => c"systemBlueColor",
-        State::Discharging => c"systemYellowColor",
-    };
+/// The colour for what supplies the power, as a CGColor.
+fn color(s: Supply, alpha: f64) -> Id {
+    let name = supply_color(s).name();
     // System colours turn into fixed ones for whichever appearance is current.
     let appearance = cls(c"NSAppearance");
     let before = msg![appearance, c"currentAppearance"; Id];
@@ -122,14 +118,14 @@ impl Ribbon {
         msg![self.label, c"setHidden:", true => bool; ()];
     }
 
-    fn update(&self, frame: Rect, link: &Link, span: flow::Ribbon, state: State, pending: bool) {
+    fn update(&self, frame: Rect, link: &Link, span: flow::Ribbon, supply: Supply, pending: bool) {
         for l in [self.gradient, self.label] {
             msg![l, c"setHidden:", false => bool; ()];
         }
         msg![self.gradient, c"setFrame:", frame => Rect; ()];
         msg![self.shape, c"setFrame:", rect(0.0, 0.0, W, flow::HEIGHT) => Rect; ()];
         self.set_shape(span);
-        let shades = array(&[color(state, 0.35), color(state, 0.9), color(state, 0.35)]);
+        let shades = array(&[color(supply, 0.35), color(supply, 0.9), color(supply, 0.35)]);
         msg![self.gradient, c"setColors:", shades => Id; ()];
 
         // Only the charger's readings can lag.
@@ -191,24 +187,26 @@ impl Diagram {
 
     /// Draws everything at the top of what is left of the page.
     pub fn draw(&self, p: &Page, graph: &Graph, s: &Snapshot) {
-        self.draw_bar(p, graph.state, s.status.percent);
+        self.draw_bar(p, graph.state, &s.status);
 
         let frame = rect(EDGE, p.height - p.y - HEIGHT, W, flow::HEIGHT);
+        let supply = s.status.supply();
         let (first, second) = flow::ribbons(graph);
-        self.ribbons[0].update(frame, &graph.first, first, graph.state, s.pending());
+        self.ribbons[0].update(frame, &graph.first, first, supply, s.pending());
         match graph.second.as_ref().zip(second) {
-            Some((link, span)) => self.ribbons[1].update(frame, link, span, graph.state, s.pending()),
+            Some((link, span)) => self.ribbons[1].update(frame, link, span, supply, s.pending()),
             None => self.ribbons[1].hide(),
         }
         draw_nodes(p, graph, s.rated_w);
     }
 
-    fn draw_bar(&self, p: &Page, state: State, percent: i32) {
+    fn draw_bar(&self, p: &Page, state: State, status: &Status) {
+        let percent = status.percent;
         let (r, cy) = (BAR_H / 2.0, BAR_H / 2.0);
         let c = canvas(W, BAR_H, true);
         c.fill(rect(0.0, 0.0, W, BAR_H), r, faint());
         let full = W * percent.clamp(0, 100) as f64 / 100.0;
-        c.fill(rect(0.0, 0.0, full, BAR_H), r, Ink::Cg(color(state, 1.0)));
+        c.fill(rect(0.0, 0.0, full, BAR_H), r, Ink::Cg(color(status.supply(), 1.0)));
         c.text(fmt!(c"%d%%", percent).p(), 16.0, cy, font(13.0, weight::SEMIBOLD), ink(), Align::Left);
         let (icon, size): (&[Op], f64) = match state {
             State::Charging | State::Assisting => (&icons::BOLT, 16.0),

@@ -43,7 +43,7 @@ its tab.
 | **GPU** | load, memory, Neural Engine, frames per second |
 | **RAM** | app, wired, compressed, swap, memory pressure |
 | **Network** | speeds, totals, latency, connectivity, addresses |
-| **Battery** | animated power flow, 12-hour history, health, charger |
+| **Battery** | animated power flow, 12-hour history, health, charger, Low Power Mode |
 
 Every tab also lists its top processes:
 

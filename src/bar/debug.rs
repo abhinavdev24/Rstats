@@ -3,6 +3,7 @@
 
 #[cfg(not(debug_assertions))]
 mod hooks {
+    use crate::read::battery::Status;
     pub fn started() {}
     pub fn stays_awake() -> bool {
         false
@@ -14,6 +15,9 @@ mod hooks {
         None
     }
     pub fn redrawn(_: u32) {}
+    pub fn demo(s: Status) -> Status {
+        s
+    }
 }
 
 #[cfg(debug_assertions)]
@@ -22,6 +26,7 @@ mod hooks {
     use crate::caffeine::{Choice, Session};
     use crate::history;
     use crate::panel::{BATTERY, CPU, GPU, NETWORK};
+    use crate::read::battery::Status;
     use crate::{msg, sys::*};
     use core::ffi::{c_char, c_void, CStr};
 
@@ -65,6 +70,19 @@ mod hooks {
         }
     }
 
+    /// RS_DEMO and RS_LOW: the same made-up battery states as in the window.
+    pub fn demo(mut s: Status) -> Status {
+        let (demo, low) = (env(c"RS_DEMO"), env(c"RS_LOW"));
+        if !demo.is_null() {
+            let state = unsafe { *demo } as u8;
+            s.charging = matches!(state, b'c' | b'm');
+            s.external = s.charging || matches!(state, b'a' | b'p');
+        }
+        if !low.is_null() {
+            s.low_power = unsafe { atof(low) } != 0.0;
+        }
+        s
+    }
     /// RS_AWAKE=1: keep sampling while the display is off, for long measurements.
     pub fn stays_awake() -> bool {
         !env(c"RS_AWAKE").is_null()

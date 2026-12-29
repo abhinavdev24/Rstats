@@ -18,7 +18,7 @@ RAM      GPU
 | Network and RAM | upload, then download, with no space between | RAM used, with `R` |
 | CPU and GPU | CPU, with `C` | GPU, with `G` |
 | Temperature | CPU | GPU |
-| Battery | percentage in a coloured battery, on one line | |
+| Battery | percentage in a coloured battery like macOS's own, with a bolt while plugged in, on one line | |
 
 - Each temperature sits to the right of the usage it belongs to.
 - Clicking a line opens its tab. Clicking the battery opens Battery.
@@ -129,12 +129,26 @@ Performance cores (indigo) appear only on chips that have them.
 | Section | Content |
 |---|---|
 | **Power flow** | [animated diagram](05-power-flow.md), replacing the battery picture and percentage |
-| Charge bar | `77%` and an icon for the state, in the state's colour |
-| Usage history | 60 bars, 12 minutes each, so 12 hours |
+| Charge bar | `77%` and an icon for the state, in the [battery's colour](#battery-colours) |
+| Low Power Mode | a switch below the diagram, showing whether it is on |
+| Usage history | 60 bars, 12 minutes each, so 12 hours, in the colour of their time |
 | Details | source, time to charge or discharge |
 | Battery | maximum and design capacity with bar, health, cycles, temperature, power, current, voltage |
 | Power adapter | charger watts, volts and amps; only while plugged in |
 | Top processes | 8 rows: icon, name, energy impact |
+
+Clicking the **Low Power Mode** switch opens the Battery page of System Settings. It does not change the mode itself, because
+that needs an administrator's password.
+
+#### Battery colours
+
+The battery in the menu bar, the charge bar, the power flow and the history bars share these. The first that applies counts:
+
+| Colour | Meaning |
+|---|---|
+| Yellow | Low Power Mode is on, with or without a charger |
+| Green | a charger is connected, even if the battery is not charging |
+| Blue | running on battery |
 
 ## Left out
 

@@ -382,6 +382,7 @@ extern "C" {
     pub fn CGPathCreateCopyByStrokingPath(p: Id, m: Cf, width: f64, cap: i32, join: i32, limit: f64) -> Id;
     pub fn CGContextDrawImage(c: Id, r: Rect, image: Id);
     pub fn CGContextSetInterpolationQuality(c: Id, q: i32);
+    pub fn CGContextSetBlendMode(c: Id, mode: i32);
 }
 
 #[link(name = "CoreText", kind = "framework")]

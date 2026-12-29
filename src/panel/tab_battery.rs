@@ -7,7 +7,7 @@ use super::tab::{Tab, BATTERY};
 use crate::draw::{weight, Align, Tone};
 use crate::flow::{self, State};
 use crate::format::{hours, round};
-use crate::history::{clock, BARS, CHARGING, ON_BATTERY};
+use crate::history::{clock, read_bar, BARS};
 use crate::read::battery::{self as reader, Snapshot};
 use crate::read::procs::{parse_top, Top};
 use crate::read::smc::Smc;
@@ -71,7 +71,15 @@ impl Battery {
     pub fn height(&self) -> f64 {
         let Some(s) = &self.shown else { return ribbons::HEIGHT + PROCESSES };
         let adapter = if s.status.external { SEPARATOR + 3.0 * ROW } else { 0.0 };
-        ribbons::HEIGHT + 3.0 * SEPARATOR + CHART + 2.0 * ROW + CAPACITY + 6.0 * ROW + adapter + PROCESSES
+        ribbons::HEIGHT
+            + SWITCH
+            + 3.0 * SEPARATOR
+            + CHART
+            + 2.0 * ROW
+            + CAPACITY
+            + 6.0 * ROW
+            + adapter
+            + PROCESSES
     }
 
     pub fn draw(&mut self, p: &mut Page) {
@@ -91,6 +99,7 @@ impl Battery {
         let graph = flow::derive(on.external, on.charging, s.adapter_w, s.battery_w, s.load_w);
         self.diagram.draw(p, &graph, s);
         p.y += ribbons::HEIGHT;
+        p.switch(c"Low Power Mode", on.low_power, ribbons::EDGE, Action::BatterySettings);
 
         self.bars(p);
 
@@ -123,21 +132,15 @@ impl Battery {
         }
     }
 
-    /// The charge over the last 12 hours, coloured by state.
+    /// The charge over the last 12 hours, coloured by what supplied the power.
     fn bars(&self, p: &mut Page) {
         p.separator(c"Usage history", None);
         let (h, step) = (CHART - 2.0, INNER / BARS as f64);
         for (i, bar) in p.record.bars.into_iter().enumerate() {
             let x = i as f64 * step + 0.5;
             p.canvas.fill(rect(x, p.y, step - 1.0, h), 1.5, Tone::Faint.ink());
-            let level = (bar & 0xFF).saturating_sub(1) as f64 / 100.0;
-            if level > 0.0 {
-                let color = match bar >> 8 {
-                    ON_BATTERY => Color::Yellow,
-                    CHARGING => Color::Green,
-                    _ => Color::Blue,
-                };
-                p.fill(rect(x, p.y + h * (1.0 - level), step - 1.0, h * level), 1.5, color);
+            if let Some((level, supply)) = read_bar(bar) {
+                p.fill(rect(x, p.y + h * (1.0 - level), step - 1.0, h * level), 1.5, supply_color(supply));
             }
         }
         p.y += CHART;

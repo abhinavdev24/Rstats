@@ -2,7 +2,7 @@
 
 use super::cf::{get, number, Entry, Owned};
 use super::smc::Smc;
-use crate::sys::*;
+use crate::{msg, sys::*};
 use core::ffi::{c_void, CStr};
 
 /// What IOKit reports for a time estimate that is not ready.
@@ -16,6 +16,31 @@ pub struct Status {
     pub charging: bool,
     /// A charger is connected.
     pub external: bool,
+    /// Low Power Mode is on.
+    pub low_power: bool,
+}
+
+/// What the colour of the battery stands for, in the menu bar and in the window.
+#[derive(Clone, Copy, PartialEq, Default, Debug)]
+pub enum Supply {
+    /// Yellow. Comes first, whether a charger is connected or not.
+    LowPower,
+    /// Green.
+    Charger,
+    /// Blue.
+    #[default]
+    Battery,
+}
+impl Status {
+    pub fn supply(&self) -> Supply {
+        if self.low_power {
+            Supply::LowPower
+        } else if self.external {
+            Supply::Charger
+        } else {
+            Supply::Battery
+        }
+    }
 }
 
 /// Everything the Battery tab shows.
@@ -55,6 +80,12 @@ impl Snapshot {
     }
 }
 
+/// Whether Low Power Mode is on right now. macOS keeps separate settings for battery and charger,
+/// and this follows the one in use.
+fn low_power() -> bool {
+    msg![shared(c"NSProcessInfo", c"processInfo"), c"isLowPowerModeEnabled"; bool]
+}
+
 /// The battery's I/O registry entry. Only the keys we need are ever fetched.
 pub struct Battery(Entry);
 
@@ -73,12 +104,13 @@ impl Battery {
         unsafe { !v.0.is_null() && CFGetTypeID(v.0) == CFBooleanGetTypeID() && CFBooleanGetValue(v.0) }
     }
 
-    /// The three cheap values the menu bar needs.
+    /// The few cheap values the menu bar needs.
     pub fn status(&self) -> Option<Status> {
         Some(Status {
             percent: self.num(c"CurrentCapacity")? as i32,
             charging: self.flag(c"IsCharging"),
             external: self.flag(c"ExternalConnected"),
+            low_power: low_power(),
         })
     }
 

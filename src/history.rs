@@ -5,7 +5,7 @@
 //! Because the file backs the memory, it survives restarts and does not count as used RAM.
 
 use crate::caffeine::Session;
-use crate::read::battery::Status;
+use crate::read::battery::{Status, Supply};
 use crate::sys::*;
 use core::ptr::{addr_of, addr_of_mut};
 use core::sync::atomic::{fence, AtomicI64, AtomicU32, Ordering::SeqCst};
@@ -80,19 +80,27 @@ pub struct Ram {
 
 /// A battery bar: 0 for no data, otherwise the level plus one, and the state in the high byte.
 pub type Bar = u16;
-pub const ON_BATTERY: u16 = 0;
-pub const CHARGING: u16 = 1;
-pub const ON_ADAPTER: u16 = 2;
+const ON_BATTERY: u16 = 0;
+/// 1 and 2 are the same now. Older bars told charging from being only plugged in.
+const ON_CHARGER: u16 = 2;
+const LOW_POWER: u16 = 3;
 
 pub fn bar(s: &Status) -> Bar {
-    let state = if s.charging {
-        CHARGING
-    } else if s.external {
-        ON_ADAPTER
-    } else {
-        ON_BATTERY
+    let state = match s.supply() {
+        Supply::Battery => ON_BATTERY,
+        Supply::Charger => ON_CHARGER,
+        Supply::LowPower => LOW_POWER,
     };
     (s.percent.clamp(0, 100) as u16 + 1) | state << 8
+}
+/// The charge that a bar stands for, from 0 to 1, and what supplied the power. None without data.
+pub fn read_bar(bar: Bar) -> Option<(f64, Supply)> {
+    let supply = match bar >> 8 {
+        ON_BATTERY => Supply::Battery,
+        LOW_POWER => Supply::LowPower,
+        _ => Supply::Charger,
+    };
+    (bar != 0).then(|| ((bar & 0xFF).saturating_sub(1) as f64 / 100.0, supply))
 }
 
 /// The part that the menu bar process writes and the window copies.
@@ -358,6 +366,20 @@ mod tests {
         assert_eq!(r.bars[BARS - 2..], [0, 13]);
         r.set_bar(BAR_SECONDS * 4000, 14); // the clock was set back
         assert_eq!(r.bars[BARS - 1], 14);
+    }
+    #[test]
+    fn bars_keep_charge_and_supply() {
+        let status = |external, low_power| Status { percent: 80, external, low_power, ..Default::default() };
+        for (s, want) in [
+            (status(false, false), Supply::Battery),
+            (status(true, false), Supply::Charger),
+            (status(false, true), Supply::LowPower),
+            (status(true, true), Supply::LowPower),
+        ] {
+            assert_eq!(read_bar(bar(&s)), Some((0.8, want)));
+        }
+        assert_eq!(read_bar(0), None);
+        assert_eq!(read_bar(51 | 1 << 8), Some((0.5, Supply::Charger))); // from an older version
     }
     #[test]
     fn a_half_finished_write_is_not_read() {
